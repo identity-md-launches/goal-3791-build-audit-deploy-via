@@ -72,3 +72,10 @@ check (role change, direct push, signed push) and a wallet that observes pre-sta
 
 ## Prerequisites that prevented completion
 None.
+
+## Addendum: target `audit-registry`
+
+`ModelRegistryAudit.t.sol` holds the regression tests (`test_REG..`, `testFuzz_REG..`) and the stateful
+invariant suite of the adversarial review. The findings, the one contract repair
+(`ModelRegistry.invalidateNonce`) and the residual items are in `docs/audit/registry.md`. With it the
+registry suite is 102 tests in 7 suites.
