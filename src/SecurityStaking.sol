@@ -36,6 +36,13 @@ import {BountyPool} from "./staking/BountyPool.sol";
 ///        dispute fee (10% plus at most 2 units), so the parts sum to the stake exactly. The bounty
 ///        fee and the rejected-bond dispute fee are floored and the counterpart takes the
 ///        remainder. Bounty accrual rounds against the claimant (see BountyPool).
+///      Audit hardening (docs/audit/staking.md), all additive to the docs/SPEC.md ABI:
+///      - SS-01 `stakeWithTerms` pins the terms a position snapshots, so an owner transaction
+///        ordered in front of a stake cannot swap the dispute panel under the staker.
+///      - SS-02 a seat signer of the snapshotted panel may only stake or challenge while at least
+///        N seats that are not a party remain, so a party cannot make the quorum unreachable.
+///      - SS-03 two counted seats may not share an ERC-8004 agent owner or agent wallet, so N
+///        signatures are N distinct controllers and not one controller with several agents.
 contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP712 {
     using SafeERC20 for IERC20;
     using BountyPool for BountyPool.Pool;
@@ -67,6 +74,19 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
     mapping(uint256 positionId => Position) private _positions;
     mapping(uint256 positionId => Challenge) private _challenges;
     mapping(bytes32 commitHash => mapping(address token => BountyPool.Pool)) private _pools;
+
+    /// @dev SS-02: the seat signers of every panel a position snapshotted, written once per
+    ///      distinct `panelHash` (at most 16 entries), so `commitChallenge` can test membership
+    ///      of the snapshotted panel without trusting the resolver's current answer.
+    struct PanelRecord {
+        uint8 size;
+        mapping(address signer => bool) isSigner;
+    }
+
+    mapping(bytes32 panelHash => PanelRecord) private _panels;
+
+    /// @notice SS-01: `stakeWithTerms` found terms other than the ones the staker pinned.
+    error TermsChanged(bytes32 expectedTermsHash, bytes32 actualTermsHash);
 
     /// @inheritdoc ISecurityStaking
     mapping(address account => mapping(address token => uint256)) public claimable;
@@ -140,6 +160,24 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         nonReentrant
         returns (uint256 positionId)
     {
+        return _stake(commitHash, token, amount, false, bytes32(0));
+    }
+
+    /// @notice `stake`, reverting with `TermsChanged` unless the terms the position snapshots hash
+    ///         to `expectedTermsHash` (read it from `currentTermsHash()` after reviewing the panel).
+    /// @dev SS-01. Not part of ISecurityStaking yet; additive, `stake` is unchanged.
+    function stakeWithTerms(bytes32 commitHash, address token, uint256 amount, bytes32 expectedTermsHash)
+        external
+        nonReentrant
+        returns (uint256 positionId)
+    {
+        return _stake(commitHash, token, amount, true, expectedTermsHash);
+    }
+
+    function _stake(bytes32 commitHash, address token, uint256 amount, bool pinned, bytes32 expectedTermsHash)
+        private
+        returns (uint256 positionId)
+    {
         if (!isSupportedStablecoin[token]) revert UnsupportedToken(token);
         address resolver = disputeResolver;
         if (resolver == address(0)) revert ResolverNotSet();
@@ -151,6 +189,19 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         positionId = ++positionCount;
         Position storage p = _positions[positionId];
         _snapshotTerms(p, resolver);
+        if (pinned) {
+            bytes32 actual = _termsHash(
+                p.treasury,
+                resolver,
+                p.identityRegistry,
+                p.feeRecipient,
+                p.threshold,
+                p.bountyFeeBps,
+                p.panelHash,
+                challengePeriod
+            );
+            if (actual != expectedTermsHash) revert TermsChanged(expectedTermsHash, actual);
+        }
         p.auditor = msg.sender;
         p.token = token;
         p.commitHash = commitHash;
@@ -208,6 +259,8 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         if (msg.sender == p.auditor) revert AuditorCannotChallenge();
         if (block.timestamp >= p.challengeDeadline) revert ChallengeWindowClosed(p.challengeDeadline);
         if (commitment == bytes32(0)) revert EmptyCommitment();
+        // SS-02: a challenger sitting on the snapshotted panel must leave a reachable quorum.
+        _requireQuorumReachable(_panels[p.panelHash], p.threshold, p.auditor, msg.sender);
 
         uint32 round = ++p.challengeRound;
         p.state = PositionState.CHALLENGE_COMMITTED;
@@ -278,7 +331,7 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
             revert PanelMismatch();
         }
 
-        _verifyVerdict(p, c.challenger, hashVerdict(positionId, upheld), panelSigners, panelAgentIds, signatures);
+        _verifyVerdict(positionId, hashVerdict(positionId, upheld), panelSigners, panelAgentIds, signatures);
         emit DisputeResolved(positionId, upheld, signatures.length);
 
         if (upheld) {
@@ -369,6 +422,19 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         return _pools[commitHash][token].unallocated;
     }
 
+    /// @notice Hash of the terms a position opened now would snapshot: treasury, resolver, identity
+    ///         registry, fee recipient, threshold, bounty fee, panel hash and challenge period.
+    /// @dev SS-01. Reverts like `stake` while the resolver is unset or unusable.
+    function currentTermsHash() external view returns (bytes32) {
+        address resolver = disputeResolver;
+        if (resolver == address(0)) revert ResolverNotSet();
+        uint256 threshold = disputeThreshold;
+        (address identityRegistry, address feeRecipient, bytes32 panelHash,) = _readResolver(resolver, threshold);
+        return _termsHash(
+            treasury, resolver, identityRegistry, feeRecipient, threshold, bountyFeeBps, panelHash, challengePeriod
+        );
+    }
+
     /// @inheritdoc ISecurityStaking
     function DOMAIN_SEPARATOR() external view returns (bytes32) {
         return _domainSeparatorV4();
@@ -428,14 +494,15 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
     function _readResolver(address resolver, uint256 threshold)
         private
         view
-        returns (address identityRegistry, address feeRecipient, bytes32 panelHash)
+        returns (address identityRegistry, address feeRecipient, bytes32 panelHash, address[] memory signers)
     {
         if (resolver.code.length == 0) revert ResolverInvalid();
         identityRegistry = IDisputeResolver(resolver).identityRegistry();
         if (identityRegistry.code.length == 0) revert ResolverInvalid();
         feeRecipient = IDisputeResolver(resolver).feeRecipient();
         if (feeRecipient == address(0)) revert ResolverInvalid();
-        (address[] memory signers, uint256[] memory agentIds) = IDisputeResolver(resolver).getPanel();
+        uint256[] memory agentIds;
+        (signers, agentIds) = IDisputeResolver(resolver).getPanel();
         uint256 size = signers.length;
         if (size == 0 || size > ModelHubSpec.MAX_PANEL_SIZE) revert PanelSizeOutOfRange(size);
         if (!ModelHubSpec.isValidPanel(signers, agentIds)) revert PanelInvalid();
@@ -445,7 +512,18 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
 
     function _snapshotTerms(Position storage p, address resolver) private {
         uint256 threshold = disputeThreshold;
-        (address identityRegistry, address feeRecipient, bytes32 panelHash) = _readResolver(resolver, threshold);
+        (address identityRegistry, address feeRecipient, bytes32 panelHash, address[] memory signers) =
+            _readResolver(resolver, threshold);
+        PanelRecord storage record = _panels[panelHash];
+        if (record.size == 0) {
+            uint256 size = signers.length; // 1..16, validated by _readResolver
+            record.size = uint8(size);
+            for (uint256 i = 0; i < size; ++i) {
+                record.isSigner[signers[i]] = true;
+            }
+        }
+        // SS-02: an auditor sitting on the panel must leave a reachable quorum.
+        _requireQuorumReachable(record, threshold, msg.sender, address(0));
         p.bountyFeeBps = uint16(bountyFeeBps); // <= 1500
         p.threshold = uint8(threshold); // <= 16
         p.treasury = treasury;
@@ -461,48 +539,98 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         );
     }
 
+    /// @dev SS-02. Seats whose signer is the auditor or the challenger can never be counted
+    ///      (`ConflictedSigner` in `_checkSeat`); at least `threshold` other seats must exist.
+    function _requireQuorumReachable(PanelRecord storage record, uint256 threshold, address auditor, address other)
+        private
+        view
+    {
+        uint256 usable = record.size;
+        if (record.isSigner[auditor]) --usable;
+        if (other != address(0) && other != auditor && record.isSigner[other]) --usable;
+        if (usable < threshold) revert ConflictedSigner(msg.sender);
+    }
+
+    function _termsHash(
+        address treasury_,
+        address resolver,
+        address identityRegistry,
+        address feeRecipient,
+        uint256 threshold,
+        uint256 feeBps,
+        bytes32 panelHash,
+        uint256 period
+    ) private pure returns (bytes32) {
+        bytes32 payees = keccak256(abi.encode(treasury_, resolver, identityRegistry, feeRecipient));
+        return keccak256(abi.encode(payees, threshold, feeBps, panelHash, period));
+    }
+
     /// @dev Checks every supplied signature, then the count. `panelIndex` strictly ascending means
-    ///      no seat signs twice and at most M (<= 16) entries are processed.
+    ///      no seat signs twice and at most M (<= 16) entries are processed, which also bounds
+    ///      `controllers` (two entries per counted seat, SS-03).
     function _verifyVerdict(
-        Position storage p,
-        address challenger,
+        uint256 positionId,
         bytes32 digest,
         address[] calldata panelSigners,
         uint256[] calldata panelAgentIds,
         VerdictSignature[] calldata signatures
     ) private view {
-        uint256 count = signatures.length;
+        address[] memory controllers = new address[](2 * panelSigners.length);
         uint256 previous;
-        for (uint256 i = 0; i < count; ++i) {
+        for (uint256 i = 0; i < signatures.length; ++i) {
             uint256 index = signatures[i].panelIndex;
             if (index >= panelSigners.length) revert PanelIndexOutOfBounds(index);
             if (i != 0 && index <= previous) revert SignersNotAscending();
             previous = index;
-            _checkSeat(p, challenger, panelSigners[index], panelAgentIds[index], digest, signatures[i].signature);
+            _checkSeat(
+                positionId, digest, panelSigners[index], panelAgentIds[index], signatures[i].signature, controllers, i
+            );
         }
-        if (count < p.threshold) revert ThresholdNotMet(count, p.threshold);
+        uint256 threshold = _positions[positionId].threshold;
+        if (signatures.length < threshold) revert ThresholdNotMet(signatures.length, threshold);
     }
 
     /// @dev One seat: not a party, a current authority of its ERC-8004 agent, the agent not
-    ///      controlled by a party, and a valid ECDSA or ERC-1271 signature.
+    ///      controlled by a party nor by the controller of a seat already counted, and a valid
+    ///      ECDSA or ERC-1271 signature.
     function _checkSeat(
-        Position storage p,
-        address challenger,
+        uint256 positionId,
+        bytes32 digest,
         address signer,
         uint256 agentId,
-        bytes32 digest,
-        bytes calldata signature
+        bytes calldata signature,
+        address[] memory controllers,
+        uint256 slot
     ) private view {
-        address auditor = p.auditor;
-        if (signer == auditor || signer == challenger) revert ConflictedSigner(signer);
-        IERC8004Identity identity = IERC8004Identity(p.identityRegistry);
+        if (_isParty(positionId, signer)) revert ConflictedSigner(signer);
+        IERC8004Identity identity = IERC8004Identity(_positions[positionId].identityRegistry);
         address agentOwner = identity.ownerOf(agentId);
         address wallet = identity.getAgentWallet(agentId);
         if (signer != agentOwner && signer != wallet) revert SignerNotAgentAuthority(signer, agentId);
-        if (agentOwner == auditor || agentOwner == challenger || wallet == auditor || wallet == challenger) {
-            revert ConflictedSigner(signer);
-        }
+        if (_isParty(positionId, agentOwner) || _isParty(positionId, wallet)) revert ConflictedSigner(signer);
+        if (_sharesController(controllers, slot, agentOwner, wallet)) revert ConflictedSigner(signer);
         if (!SignatureChecker.isValidSignatureNow(signer, digest, signature)) revert InvalidVerdictSignature(signer);
+    }
+
+    function _isParty(uint256 positionId, address account) private view returns (bool) {
+        return account == _positions[positionId].auditor || account == _challenges[positionId].challenger;
+    }
+
+    /// @dev SS-03. True when `agentOwner` or a non-zero `wallet` already controls a counted seat;
+    ///      otherwise records both for the seats that follow. At most 2 * 15 comparisons.
+    function _sharesController(address[] memory controllers, uint256 slot, address agentOwner, address wallet)
+        private
+        pure
+        returns (bool)
+    {
+        uint256 used = 2 * slot;
+        for (uint256 j = 0; j < used; ++j) {
+            address seen = controllers[j];
+            if (seen == agentOwner || (wallet != address(0) && seen == wallet)) return true;
+        }
+        controllers[used] = agentOwner;
+        controllers[used + 1] = wallet;
+        return false;
     }
 
     /// @dev Take a position out of its pool and hand its accrued bounty back to the pool.

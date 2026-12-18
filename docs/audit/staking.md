@@ -1,0 +1,220 @@
+# SecurityStaking — adversarial review
+
+Scope: `src/SecurityStaking.sol`, `src/staking/BountyPool.sol`, against `docs/SPEC.md` section 4 and
+the pure rules in `src/interfaces/ModelHubSpec.sol` (read, not changed). Target chain: Ethereum
+Sepolia. Toolchain: forge 1.9.0, solc 0.8.38, vendored OpenZeppelin v5.7.0, `via_ir = false`.
+
+## Summary
+
+| Id | Severity | Title | Status |
+|---|---|---|---|
+| SS-01 | Medium (high impact, privileged actor) | A setter or resolver change ordered in front of `stake` swaps the dispute panel under the staker | **Fixed for `stakeWithTerms`**; plain `stake` stays unpinned (shared ABI) |
+| SS-02 | Medium | A party that sits on the panel makes the quorum unreachable | **Fixed** |
+| SS-03 | Medium | One ERC-8004 controller behind several seats is counted several times | **Fixed** |
+| SS-04 | Medium | An auditor front-runs the whistleblower with its own challenge and keeps 70% | **Open** (needs a specification change) |
+| SS-05 | Low | An oracle that does not answer lets any challenger push an auditor out without its bounty, at no cost | Open (specified behaviour, trust assumption) |
+| SS-06 | Low | Bounty timing: unchallengeable positions keep earning; just-in-time and first-staker capture | Open (specified behaviour) |
+| SS-07 | Low | A credited contract that cannot call `withdraw` strands its credit | Open (needs an ABI addition) |
+| SS-08 | Info | `rewardDebt` is rounded up; SPEC 4.7 writes a floor | Open (documentation) |
+| SS-09 | Info | Rounding dust: slash remainder to the dispute fee, bounty dust stays in the contract | Accepted |
+| SS-10 | Info | A panel signer with code (ERC-1271, or an EIP-7702 delegated account) is checked by ERC-1271 only | Accepted |
+| SS-11 | Info | Views read during a token callback see a half-updated `totalAccounted` | Accepted |
+
+**Unresolved findings by severity: critical 0, high 0, medium 1 fully open (SS-04) and 1 partly
+open (SS-01: closed for callers of `stakeWithTerms`, open for callers of `stake`), low 3.**
+No finding lets anyone take funds out of the accounting: balance conservation held under every
+attack tried.
+
+## Findings
+
+### SS-01 Terms can change between a staker's review and its stake — Medium
+
+`stake(commitHash, token, amount)` snapshots whatever terms are live when it executes. The owner
+can order `setDisputeResolver(evil, 1)` in front of a pending stake, and the operator of the
+resolver contract can change its panel or fee recipient with no owner transaction at all. The new
+position then belongs to a panel the attacker controls, which upholds a challenge from the
+attacker's second address: 70% to that address, 20% to the treasury, 10% to the dispute fee
+recipient. The honest auditor loses the whole stake. Every bound in `tuneEconomicParams` holds;
+the panel is simply not one of the bounded things.
+
+- Exploit: `test_SS01_Exploit_OwnerSwapsPanelInFrontOfPlainStake`.
+- Fix: `stakeWithTerms(commitHash, token, amount, expectedTermsHash)` reverts with
+  `TermsChanged(expected, actual)` unless the snapshot hashes to the value the staker read from
+  `currentTermsHash()`. The hash covers treasury, resolver, identity registry, fee recipient,
+  threshold, bounty fee, panel hash and challenge period:
+  `keccak256(abi.encode(keccak256(abi.encode(treasury, resolver, identityRegistry, feeRecipient)), threshold, bountyFeeBps, panelHash, challengePeriod))`.
+  `stake` is unchanged.
+- Regression: `test_SS01_StakeWithTerms_RefusesSwappedPanel`, `test_SS01_EveryTermIsPinned`,
+  `test_SS01_StakeWithTerms_OpensTheSamePositionAsStake`,
+  `test_SS01_CurrentTermsHash_RevertsWhileResolverUnusable`.
+- Remaining: a caller of plain `stake` is still exposed. **For remediation (interface):** add
+  `stakeWithTerms`, `currentTermsHash` and `error TermsChanged(bytes32,bytes32)` to
+  `ISecurityStaking` and SPEC 4.4, and have every front end and integration stake through it.
+  The three are additive to the ABI; they are declared in `SecurityStaking.sol` only for now.
+
+### SS-02 A party on the panel makes the quorum unreachable — Medium
+
+`_checkSeat` rightly refuses a seat whose signer is the auditor or the challenger, but nothing
+checked that N other seats exist. With a unanimous panel (N = M, which `isValidThreshold` allows),
+or with both parties on a 2-of-3 panel:
+
+- a panel member **staked and could never be slashed**: every dispute against it timed out with a
+  full refund;
+- a panel member **challenged any position for free**: the dispute timed out, the bond came back,
+  and the auditor was forced into `TIMED_OUT` without its accrued bounty.
+
+Fix: the seat signers of each snapshotted panel are recorded once per distinct `panelHash` (at
+most 16 storage writes, paid by the first stake under that panel). `stake` reverts with
+`ConflictedSigner(auditor)` and `commitChallenge` with `ConflictedSigner(challenger)` unless
+`M - seats signed by a party >= N`. Membership is tested against the position's snapshotted panel,
+never the resolver's current one.
+
+- Regression: `test_SS02_PanelMemberCannotStakeWhenItsSeatIsNeeded`,
+  `test_SS02_PanelMemberCannotChallengeWhenItsSeatIsNeeded`,
+  `test_SS02_AuditorAndChallengerSeatsAreCountedTogether`, `test_SS02_UsesTheSnapshottedPanel`,
+  and `testFuzz_SS02_AnOpenDisputeAlwaysHasAReachableQuorum` (every M 1..16, every valid N, every
+  placement of the two parties: accepted exactly when N free seats exist, and then those N settle).
+- Remaining: only the seat *signer* is counted. A party that is the agent owner or agent wallet of
+  a seat it does not sign for is still refused at resolution but not at entry; that is the same as
+  that seat abstaining and falls under the liveness assumption below. **For remediation
+  (specification):** state the entry rule in SPEC 4.4 / 4.5.
+
+### SS-03 One controller behind several seats — Medium
+
+SPEC 4.6 reasons that distinct signers and distinct agent ids make "N entries N different
+identities". They do not: one account can own agent 1 and agent 2 and sign seat 0 as owner while
+seat 1 signs as agent 2's wallet, or two agents can share one agent wallet. Two such signatures met
+a 2-of-3 threshold.
+
+Fix: while verifying a verdict, the agent owner and non-zero agent wallet of every counted seat are
+compared with those of the seats already counted (at most 30 comparisons); a repeat reverts with
+`ConflictedSigner(signer)`. The independent seats still form a quorum.
+
+- Regression: `test_SS03_AgentsOfOneOwnerCountOnce`, `test_SS03_SharedAgentWalletCountsOnce`,
+  `test_SS03_ClearedWalletsAreNotASharedController`.
+- Remaining: common control that the identity registry does not show (two keys of one person, an
+  ERC-1271 wallet owned by a party) cannot be seen on chain. **For remediation (specification):**
+  correct the sentence in SPEC 4.6 and list this `ConflictedSigner` case.
+
+### SS-04 Self-challenge caps a guilty auditor's loss at 30% — Medium, open
+
+One challenge is live per position. An auditor that sees a whistleblower's `commitChallenge` (or
+knows its audit is wrong) commits first from a second address. The whistleblower's transaction
+reverts with `WrongState`; the panel honestly upholds the auditor's own challenge; the second
+address receives 70% plus its bond. The slash costs the auditor 30%, and the person who found the
+problem earns nothing. Commit-reveal hides the evidence, not the fact that a challenge exists.
+
+- Reproduction: `test_Residual_SS04_SelfChallengeCapsTheLossAt30Percent`.
+- Not fixable inside the shared ABI and the 70/20/10 rule. **For remediation (specification and
+  interface):** admit several concurrent bonded challengers per round and pay the whistleblower
+  share to the one the verdict names, or have the verdict carry the beneficiary; either changes
+  `ISecurityStaking`, the `DisputeVerdict` type and SPEC 4.5 / 4.6. Until then the economic
+  security of a stake is 30% of its face value, and this should be stated to bounty sponsors.
+
+### SS-05 Oracle timeout is free for the challenger and costs the auditor its bounty — Low, open
+
+`exitOracleTimeout` refunds stake and bond and returns the accrued bounty to the pool (SPEC 4.6).
+If the panel is offline for 14 days, anyone can force any position still inside its window into
+`TIMED_OUT` at no cost, and a guilty auditor escapes with a full refund. The next staker on the
+commit, possibly the challenger, picks up the returned bounty.
+Reproduction: `test_Residual_SS05_TimeoutReturnsTheAuditorsBountyToThePool`. Specified behaviour;
+it rests on the panel's liveness.
+
+### SS-06 Bounty timing — Low, open
+
+A position past `challengeDeadline` cannot be challenged but stays in the pool until its auditor
+releases it, so it earns a share of every later bounty with nothing at risk
+(`test_Residual_SS06_UnchallengeablePositionKeepsEarning`). A stake ordered in front of a
+`fundBounty` takes a pro-rata share of it, and the first staker of a commit takes everything that
+was funded before any stake existed (`test_FundBounty_BeforeAnyStakeGoesToFirstStaker`). All
+specified in SPEC 4.7. **For remediation (specification):** let anyone release a position after
+its window, or stop accrual at the deadline.
+
+### SS-07 Credits can only be collected by the credited account — Low, open
+
+`withdraw` pays `msg.sender`. A snapshotted treasury or a resolver's `feeRecipient()` that is a
+contract without a way to call `withdraw` never collects. No user is affected. **For remediation
+(interface / cross-contract):** add `withdrawFor(account, token)` that pays `account`, or require
+in `IDisputeResolver` that `feeRecipient()` can call `withdraw`.
+
+### SS-08 .. SS-11 — Info
+
+- SS-08: `BountyPool.enter` rounds `rewardDebt` up; SPEC 4.7 writes `amount * acc / 1e18`. The code
+  is the safe one (a floor lets positions together collect more than was funded,
+  `test_CheckpointRoundingNeverOverpays`). SPEC should follow the code.
+- SS-09: the slash floors 70% and 20% and gives the remainder, 10% plus at most 2 units, to the
+  dispute fee (`testFuzz_PayoutDust_SlashSplitIsExact`). Bounty distribution floors; the dust stays
+  inside `totalAccounted` for good, because there is no sweep.
+- SS-10: OpenZeppelin 5.7 `SignatureChecker` uses ERC-1271 alone for a signer that has code. A
+  panel account that takes an EIP-7702 delegation without ERC-1271 support stops being able to
+  sign; the seat is then simply absent.
+- SS-11: in `commitChallenge` the position is `CHALLENGE_COMMITTED` before the bond transfer
+  returns, and `totalAccounted` grows after it. No state-changing entry point is reachable from a
+  callback (`test_Reentrancy_*`); an integrator must not read views from inside a token callback.
+
+## What was attacked and held
+
+| Area | Result | Tests |
+|---|---|---|
+| False-returning token | refused by SafeERC20, nothing accounted | `test_Token_FalseReturnIsRefusedEverywhere` |
+| No-return-value token | works end to end | `test_Token_NoReturnValueStyleWorksEndToEnd` |
+| Fee-on-transfer, shrinking, bonus balance, bond pull | refused by the exact balance check | `test_HostileToken_*` |
+| Fee switched on after listing | deposits stop, exits continue, books exact | `test_Token_FeeSwitchedOnLaterStopsDepositsNotExits` |
+| Reentrant token, in and out | every entry point guarded | `test_Reentrancy_*` |
+| Recipient that cannot receive | blocks only itself | `test_BlockedRecipientBlocksOnlyItself` |
+| Accounting conservation | `balance == totalAccounted == in - out`; stakes + bonds + credits covered; pool totals equal live stakes | `SecurityStakingInvariant.t.sol`, `testFuzz_RandomWalk*`, `testFuzz_*Conserve*` |
+| Exact 70/20/10, payout dust | parts sum to the stake for every amount and decimals | `testFuzz_PayoutDust_SlashSplitIsExact`, `testFuzz_SlashConservesExactly` |
+| Duplicate resolution | a settled round accepts no verdict, timeout, expiry or release | `test_DuplicateResolution_SecondSettlementOfARoundIsImpossible`, `test_Release_TerminalPositionNeverChangesAgain` |
+| Front-run reveal / copied commitment | bound to challenger, position, round | `test_FrontRun_RevealDataIsUselessToAnyoneElse`, `test_CopiedCommitmentIsWorthlessToTheCopier` |
+| Bond griefing | each blocked day costs a full bond, the window is paused not consumed | `test_BondGriefing_EveryBlockedDayCostsABondAndBuysNoTime` |
+| Oracle timeout | exclusive with resolution at the deadline, refunds exactly | `test_OracleTimeout_*`, `testFuzz_TimeoutRefundsExactly` |
+| Mutable panel membership | verdicts authenticated against the snapshotted `panelHash`; resolver changes do not reach open positions | `test_Snapshot_LaterSettingsDoNotRewriteOpenPositions`, `test_Resolve_RevertsOnStateDeadlineAndPanel`, `test_SS02_UsesTheSnapshottedPanel` |
+| Repeated signers / agent identities | strictly ascending seats; `isValidPanel` at snapshot; SS-03 | `test_Resolve_RejectsDuplicateAndOutOfRangeSeats`, `test_SS03_*` |
+| Auditor / challenger judging | signer, agent owner and agent wallet all checked | `test_Collusion_*` |
+| Replay | round, position, contract and chain are in the digest | `test_Replay_*` |
+| Quorum feasibility | `2N > M`, `N <= M` at set and at stake; SS-02 for conflicted seats | `test_SetDisputeResolver_RevertsOnThreshold`, `testFuzz_SS02_*` |
+| Owner term changes | bounded, and never applied to an open position | `test_TuneEconomicParams*`, `invariant_ParametersStayBounded` |
+| Decimal-normalised floor | `minStake * 10**(d-6)`, d in 6..18 | `test_Stake_MinimumIsNormalisedToTokenDecimals` |
+| Append-only stablecoins, cap 32 | no removal path exists | `test_AddSupportedStablecoin*` |
+| Renunciation | every live state exits, even with the resolver contract broken | `test_Renounce_EveryLiveStateStillExits`, `test_Renounce_ConfigurationFinalAndFlowsKeepWorking` |
+| Bounded loops | panel <= 16, signatures <= M, controllers <= 2M, panel record <= 16 | `test_SetDisputeResolver_RevertsOnPanelBounds` |
+| Pull-payment liveness | no function pushes to a third party | `test_OwnerCannotMoveFunds`, `test_BlockedRecipientBlocksOnlyItself` |
+
+## Trust assumptions
+
+1. **Listed stablecoins are honest ERC-20s.** The owner lists them and cannot delist. A token
+   that later lies about `balanceOf`, rebases, or blocks the staking contract itself can freeze or
+   unbalance that token's funds. Other tokens are unaffected.
+2. **At least N panel seats are honest, independent and answer within 14 days.** Fewer honest
+   seats means wrong verdicts; fewer live seats means timeouts (SS-05).
+3. **The snapshotted ERC-8004 identity registry is honest.** It is called (statically) at
+   resolution to tie signers to agents; a registry that lies can break the conflict checks, and one
+   that reverts turns disputes into timeouts.
+4. **The owner and the resolver operator are trusted for positions opened after their changes**,
+   not before. `stakeWithTerms` removes this for a staker that pins the terms it reviewed.
+   Renouncing ownership freezes the configuration; if no resolver was set before, staking never
+   opens.
+5. **`ModelRegistry` is the immutable contract of this repository**; only `commitExists` is used.
+
+## Changes
+
+- `src/SecurityStaking.sol`: `stakeWithTerms`, `currentTermsHash`, `TermsChanged` (SS-01); panel
+  record and `_requireQuorumReachable` in `stake` and `commitChallenge` (SS-02); shared-controller
+  check in `_checkSeat` (SS-03). Runtime size 18,958 bytes. No interface, specification,
+  configuration or dependency file was touched.
+- `test/staking/SecurityStakingAudit.t.sol` (24 tests), `test/staking/SecurityStakingInvariant.t.sol`
+  (3 invariants and 1 test), `test/staking/mocks/AuditTokens.sol`.
+
+## Checks run (offline)
+
+| Command | Result |
+|---|---|
+| `forge test --offline --match-path 'test/staking/*.t.sol'` | 108 tests in 5 suites passed, 0 failed |
+| `forge test --offline` | 278 tests in 13 suites passed, 0 failed |
+| `forge coverage --offline --ir-minimum --match-path 'test/staking/*.t.sol'` | `src/SecurityStaking.sol` lines 99.68% (310/311), statements 99.74%, branches 100% (71/71), functions 100% (43/43); `src/staking/BountyPool.sol` 100% on all four |
+| `forge coverage --offline` without `--ir-minimum` | does not compile (stack too deep in the unoptimised build); the same happens on the commit this work started from |
+
+The one line reported unhit is the final `return false` of `_sharesController`, which every
+successful multi-seat verdict executes; the miss is an artefact of the `--ir-minimum` source map.
+The invariant run made 2,048 handler calls per invariant (32 runs, depth 64) with reverts allowed.
+No deployment or broadcast is part of this work.
