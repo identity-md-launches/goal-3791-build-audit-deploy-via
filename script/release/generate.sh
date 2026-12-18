@@ -13,7 +13,7 @@ cd "$ROOT" || exit 1
 
 need_tools
 scrub_env
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/modelhub-release.XXXXXX") || die "mktemp failed"
+WORK=$(release_workdir modelhub-release) || die "mktemp failed: no writable temporary directory (checked TMPDIR, /tmp and test/scratch)"
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
 echo "== structure =="

@@ -83,14 +83,14 @@ schemes (including post-quantum ones) work without a contract change.
 ## Build and test
 
 Requires Foundry. `foundry.toml` does not pin the compiler, so pass it on the command line. The
-release evidence in this repository was produced with **solc 0.8.38+commit.1835d247**:
+release evidence in this repository was produced with **solc 0.8.37+commit.f401782d**:
 
 ```sh
-forge build --offline --use 0.8.38
-forge test --offline --use 0.8.38                 # full suite
-forge test --offline --use 0.8.38 --gas-report    # with the gas tables
-forge coverage --offline --use 0.8.38 --report summary
-forge build --offline --use 0.8.38 --sizes
+forge build --offline --use 0.8.37
+forge test --offline --use 0.8.37                 # full suite
+forge test --offline --use 0.8.37 --gas-report    # with the gas tables
+forge coverage --offline --use 0.8.37 --report summary
+forge build --offline --use 0.8.37 --sizes
 
 # one area at a time
 forge test --offline --match-path 'test/registry/*.t.sol'
@@ -188,7 +188,7 @@ launch path.
 3. Rehearse offline, with no broadcast:
 
    ```sh
-   forge script script/deploy/Deploy.s.sol --offline --use 0.8.38 --chain 11155111 \
+   forge script script/deploy/Deploy.s.sol --offline --use 0.8.37 --chain 11155111 \
      --sig "run(address,address)" "$OWNER" "$TREASURY"
    ```
 
@@ -200,7 +200,7 @@ launch path.
    3. `AgentReputationAdapter(modelRegistry)`
 5. After the launch, run the read-only `check(...)` entry point of the deploy script against the
    new addresses and verify the sources on the explorer with compiler
-   `0.8.38+commit.1835d247`, 200 optimizer runs and EVM version `cancun` (commands in
+   `0.8.37+commit.f401782d`, 200 optimizer runs and EVM version `cancun` (commands in
    `docs/DEPLOY.md`). The launched creation code must hash to the `creationCodeKeccak256` values in
    `docs/release/manifest.json`.
 6. Owner configuration, in this order. Staking reverts until the first two are done:
@@ -212,6 +212,7 @@ launch path.
    unusable.
 7. Record the addresses, transaction hashes and verification links. Until then they stay `pending`.
 
-`docs/DEPLOY.md` section 2 still lists the creation code hash, sizes and gas of `SecurityStaking`
-from before the remediation changes. The current figures are in `docs/release/manifest.json` and
-`docs/gas-report.md`.
+`docs/DEPLOY.md` still identifies solc 0.8.38 and its section 2 lists the `SecurityStaking`
+creation code hash, sizes and gas from before the remediation changes. For this release use the
+compiler and all three contracts' current bytecode figures in `docs/release/manifest.json` and
+`docs/gas-report.md`; the deployment guide needs an out-of-scope update.

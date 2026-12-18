@@ -20,6 +20,21 @@ fail() { echo "FAIL: $*"; FAILURES=$((FAILURES + 1)); }
 pass() { echo "ok:   $*"; }
 die() { echo "FATAL: $*" >&2; exit 1; }
 
+# Choose a writable temporary location. Some build runners have no /tmp; in that case
+# keep ephemeral compiler output under the explicitly disposable test/scratch tree.
+release_workdir() {
+  prefix=$1
+  for base in "${TMPDIR:-/tmp}" /tmp "$ROOT/test/scratch"; do
+    [ -n "$base" ] || continue
+    if [ ! -d "$base" ]; then
+      case "$base" in "$ROOT/test/scratch") mkdir -p "$base" 2>/dev/null || continue ;; *) continue ;; esac
+    fi
+    [ -w "$base" ] || continue
+    d=$(mktemp -d "$base/$prefix.XXXXXX" 2>/dev/null) && { printf '%s\n' "$d"; return 0; }
+  done
+  return 1
+}
+
 sha_file() { sha256sum "$1" | awk '{print $1}'; }
 compact() { tr -d ' \t\r\n' < "$1"; }
 sha_compact() { compact "$1" | sha256sum | awk '{print $1}'; }

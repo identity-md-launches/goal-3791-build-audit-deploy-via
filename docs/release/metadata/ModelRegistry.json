@@ -1,6 +1,6 @@
 {
   "compiler": {
-    "version": "0.8.38+commit.1835d247"
+    "version": "0.8.37+commit.f401782d"
   },
   "language": "Solidity",
   "output": {
