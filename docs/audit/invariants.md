@@ -199,3 +199,20 @@ every hash and digest themselves from the specification so the ghost is independ
 - 32 runs of depth 64 is a small campaign. The seed is fixed, so the result is reproducible but is one
   sample; raising `FOUNDRY_INVARIANT_RUNS` / `FOUNDRY_INVARIANT_DEPTH` from the environment widens it
   without touching `foundry.toml`. That wider run was not performed here.
+
+## Closure (target `remediation`)
+
+- The seven invariants, the handlers and the two lifecycle tests were re-run unchanged on the
+  remediated sources: `forge test --offline` passes them (see `docs/audit/remediation.md` for the
+  run). INV-I1 to INV-I4 stay informational, by design.
+- Whole-suite coverage no longer waits on tooling: plain `forge coverage --offline --report summary`
+  compiles, and the measured figures are in `docs/audit/remediation.md`.
+- Not done, stated plainly: the handlers do not call the three functions the remediation added
+  (`resolveDisputeWithAward`, `claimPriority`, `withdrawFor`). Their conservation properties are
+  covered by `testFuzz_SS04_AwardConservesExactly` and
+  `testFuzz_SS07_WithdrawForNeverMovesAnotherAccountsCredit` in
+  `test/staking/SecurityStakingRemediation.t.sol`, not by the stateful campaign. 
+- The wider campaign was performed once, from the environment and without touching `foundry.toml`:
+  `FOUNDRY_INVARIANT_RUNS=96 FOUNDRY_INVARIANT_DEPTH=128 forge test --offline --match-path "test/invariant/*"`
+  (3 passed, 0 failed, 127 s) and the same settings on
+  `test/staking/SecurityStakingInvariant.t.sol` (2 passed, 0 failed). It is still one seed.

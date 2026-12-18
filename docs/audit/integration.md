@@ -190,3 +190,14 @@ Coverage. `forge coverage --offline` cannot build this repository at all without
   `forge coverage --offline --ir-minimum --skip test/integration/ModelHubAntiCollusion.t.sol`, which
   built and ran for the other two integration files. No combined coverage figure for the final tree
   is claimed here.
+
+## Closure (target `remediation`)
+
+The open coverage item above is closed. The stack error did not come from
+`ModelHubAntiCollusion.t.sol` itself but from two test doubles every adapter-using suite imports:
+`MockERC8004Reputation.giveFeedback` and the `giveFeedback` stubs of `test/adapter/AdapterMocks.sol`
+declared four `string calldata` parameters (two stack slots each), which the unoptimized legacy
+code generator that `forge coverage` uses cannot decode. They now take `string memory`; the ABI and
+behaviour are the same. `forge coverage --offline --report summary` compiles the whole tree with no
+`--ir-minimum` and no `--skip`, and the combined figure is recorded in `docs/audit/remediation.md`.
+INT-R1 to INT-R3 are unchanged (informational / handled by target `deployment`).

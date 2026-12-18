@@ -236,3 +236,11 @@ aware of them.
 
 None. This target completed with the repository, interfaces and mocks as landed by the `spec` and
 `adapter` targets; no additional input from the requester was needed.
+
+## 8. Closure (target `remediation`)
+
+No adapter source change was needed. F-2 and F-5 stay informational residuals by design (an
+ownerless adapter cannot keep an allow-list, and provenance is the documented guarantee). The
+`giveFeedback` test doubles in `test/adapter/AdapterMocks.sol` now take `string memory` so the
+suite compiles under `forge coverage` without `--ir-minimum`; ABI and behaviour are unchanged.
+`AgentReputationAdapter` after remediation: 73/73 lines, 24/24 branches.

@@ -23,9 +23,6 @@ contract ModelRegistry is IModelRegistry, EIP712 {
     /// @notice The most ids one call of a `*Page` view returns.
     uint256 public constant MAX_PAGE_SIZE = 100;
 
-    /// @notice `signer` advanced its own nonce for `repoId` to `newNonce` without pushing.
-    event NonceInvalidated(bytes32 indexed repoId, address indexed signer, uint256 newNonce);
-
     mapping(bytes32 repoId => Repo) private _repos;
     mapping(bytes32 repoId => string) private _slugs;
     bytes32[] private _repoIds;
@@ -138,8 +135,7 @@ contract ModelRegistry is IModelRegistry, EIP712 {
     }
 
     /// @notice Void every `PushCommit` signature `msg.sender` has outstanding for `repoId` by
-    ///         advancing its own nonce. Not in `IModelRegistry` (audit finding REG-01,
-    ///         docs/audit/registry.md).
+    ///         advancing its own nonce (audit finding REG-01, docs/audit/registry.md).
     /// @dev Without this a hot maintainer key could only withdraw a signed push by appending a
     ///      commit to the permanent history or by asking the cold owner to bump the role epoch.
     ///      A caller moves its own nonce and nobody else's, so it cannot be used to grief another

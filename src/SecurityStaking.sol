@@ -41,6 +41,10 @@ import {BountyPool} from "./staking/BountyPool.sol";
 ///        ordered in front of a stake cannot swap the dispute panel under the staker.
 ///      - SS-02 a seat signer of the snapshotted panel may only stake or challenge while at least
 ///        N seats that are not a party remain, so a party cannot make the quorum unreachable.
+///      - SS-04 `resolveDisputeWithAward` lets the panel name the receiver of the whistleblower
+///        share, so an auditor that front-runs its whistleblower with a challenge of its own does
+///        not recover 70% of its stake; `claimPriority` timestamps a front-run claim.
+///      - SS-07 `withdrawFor` pays a credited account that cannot call `withdraw` itself.
 ///      - SS-03 two counted seats may not share an ERC-8004 agent owner or agent wallet, so N
 ///        signatures are N distinct controllers and not one controller with several agents.
 contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP712 {
@@ -84,9 +88,6 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
     }
 
     mapping(bytes32 panelHash => PanelRecord) private _panels;
-
-    /// @notice SS-01: `stakeWithTerms` found terms other than the ones the staker pinned.
-    error TermsChanged(bytes32 expectedTermsHash, bytes32 actualTermsHash);
 
     /// @inheritdoc ISecurityStaking
     mapping(address account => mapping(address token => uint256)) public claimable;
@@ -163,9 +164,8 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         return _stake(commitHash, token, amount, false, bytes32(0));
     }
 
-    /// @notice `stake`, reverting with `TermsChanged` unless the terms the position snapshots hash
-    ///         to `expectedTermsHash` (read it from `currentTermsHash()` after reviewing the panel).
-    /// @dev SS-01. Not part of ISecurityStaking yet; additive, `stake` is unchanged.
+    /// @inheritdoc ISecurityStaking
+    /// @dev SS-01. Additive; `stake` is unchanged.
     function stakeWithTerms(bytes32 commitHash, address token, uint256 amount, bytes32 expectedTermsHash)
         external
         nonReentrant
@@ -335,10 +335,53 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         emit DisputeResolved(positionId, upheld, signatures.length);
 
         if (upheld) {
-            _slash(positionId, p, c);
+            _slash(positionId, p, c, c.challenger);
         } else {
             _reject(positionId, p, c);
         }
+    }
+
+    /// @inheritdoc ISecurityStaking
+    /// @dev SS-04. The panel, not transaction ordering, decides who found the problem: an auditor
+    ///      that front-runs a whistleblower with its own challenge gets only its bond back when
+    ///      the panel names the whistleblower, so a self-challenge no longer recovers 70%.
+    function resolveDisputeWithAward(
+        uint256 positionId,
+        address whistleblower,
+        address[] calldata panelSigners,
+        uint256[] calldata panelAgentIds,
+        VerdictSignature[] calldata signatures
+    ) external nonReentrant {
+        Position storage p = _positions[positionId];
+        if (p.state != PositionState.DISPUTED) revert WrongState(positionId, p.state);
+        Challenge storage c = _challenges[positionId];
+        if (block.timestamp > c.oracleDeadline) revert OracleDeadlinePassed(c.oracleDeadline);
+        if (whistleblower == address(0)) revert ZeroAddress();
+        if (whistleblower == p.auditor || _panels[p.panelHash].isSigner[whistleblower]) {
+            revert ConflictedSigner(whistleblower);
+        }
+        if (ModelHubSpec.panelHash(p.identityRegistry, panelSigners, panelAgentIds) != p.panelHash) {
+            revert PanelMismatch();
+        }
+
+        _verifyVerdict(positionId, hashAward(positionId, whistleblower), panelSigners, panelAgentIds, signatures);
+        emit DisputeResolved(positionId, true, signatures.length);
+        _slash(positionId, p, c, whistleblower);
+    }
+
+    /// @inheritdoc ISecurityStaking
+    /// @dev SS-04. An event only: it gives a front-run whistleblower an on-chain timestamp for a
+    ///      hidden evidence commitment. It cannot block, delay or alter the live challenge.
+    function claimPriority(uint256 positionId, bytes32 commitment) external {
+        Position storage p = _positions[positionId];
+        PositionState state = p.state;
+        if (state != PositionState.CHALLENGE_COMMITTED && state != PositionState.DISPUTED) {
+            revert WrongState(positionId, state);
+        }
+        if (msg.sender == p.auditor) revert AuditorCannotChallenge();
+        if (msg.sender == _challenges[positionId].challenger) revert ConflictedSigner(msg.sender);
+        if (commitment == bytes32(0)) revert EmptyCommitment();
+        emit PriorityClaimed(positionId, p.challengeRound, msg.sender, commitment);
     }
 
     /// @inheritdoc ISecurityStaking
@@ -365,12 +408,22 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
 
     /// @inheritdoc ISecurityStaking
     function withdraw(address token) external nonReentrant returns (uint256 amount) {
-        amount = claimable[msg.sender][token];
+        return _withdraw(msg.sender, token);
+    }
+
+    /// @inheritdoc ISecurityStaking
+    /// @dev SS-07. The payee is always the credited account, so the caller gains nothing.
+    function withdrawFor(address account, address token) external nonReentrant returns (uint256 amount) {
+        return _withdraw(account, token);
+    }
+
+    function _withdraw(address account, address token) private returns (uint256 amount) {
+        amount = claimable[account][token];
         if (amount == 0) revert NothingToWithdraw();
-        claimable[msg.sender][token] = 0;
+        claimable[account][token] = 0;
         totalAccounted[token] -= amount;
-        IERC20(token).safeTransfer(msg.sender, amount);
-        emit Withdrawn(msg.sender, token, amount);
+        IERC20(token).safeTransfer(account, amount);
+        emit Withdrawn(account, token, amount);
     }
 
     // ------------------------------------------------------------------ views
@@ -422,9 +475,7 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         return _pools[commitHash][token].unallocated;
     }
 
-    /// @notice Hash of the terms a position opened now would snapshot: treasury, resolver, identity
-    ///         registry, fee recipient, threshold, bounty fee, panel hash and challenge period.
-    /// @dev SS-01. Reverts like `stake` while the resolver is unset or unusable.
+    /// @inheritdoc ISecurityStaking
     function currentTermsHash() external view returns (bytes32) {
         address resolver = disputeResolver;
         if (resolver == address(0)) revert ResolverNotSet();
@@ -451,6 +502,25 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         return _hashTypedDataV4(
             ModelHubSpec.verdictStructHash(
                 positionId, p.commitHash, p.auditor, c.challenger, c.evidenceHash, p.challengeRound, upheld, p.panelHash
+            )
+        );
+    }
+
+    /// @inheritdoc ISecurityStaking
+    /// @dev Same bindings as `hashVerdict`, with the named whistleblower in place of the outcome.
+    function hashAward(uint256 positionId, address whistleblower) public view returns (bytes32) {
+        Position storage p = _positions[positionId];
+        Challenge storage c = _challenges[positionId];
+        return _hashTypedDataV4(
+            ModelHubSpec.awardStructHash(
+                positionId,
+                p.commitHash,
+                p.auditor,
+                c.challenger,
+                c.evidenceHash,
+                p.challengeRound,
+                whistleblower,
+                p.panelHash
             )
         );
     }
@@ -650,7 +720,9 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         delete _challenges[positionId];
     }
 
-    function _slash(uint256 positionId, Position storage p, Challenge storage c) private {
+    /// @dev `whistleblower` is the challenger for `resolveDispute` and the account the panel named
+    ///      for `resolveDisputeWithAward` (SS-04). The bond always returns to the challenger.
+    function _slash(uint256 positionId, Position storage p, Challenge storage c, address whistleblower) private {
         address challenger = c.challenger;
         address token = p.token;
         uint256 bond = p.bond;
@@ -658,10 +730,12 @@ contract SecurityStaking is ISecurityStaking, Ownable2Step, ReentrancyGuard, EIP
         uint256 bounty = _leavePool(p);
         p.state = PositionState.SLASHED;
 
-        _credit(challenger, token, toWhistleblower + bond);
+        _credit(whistleblower, token, toWhistleblower);
+        _credit(challenger, token, bond);
         _credit(p.treasury, token, toTreasury);
         _credit(p.feeRecipient, token, toDisputeFee);
         emit Slashed(positionId, challenger, toWhistleblower, toTreasury, toDisputeFee, bond, bounty);
+        if (whistleblower != challenger) emit WhistleblowerAwarded(positionId, whistleblower, challenger, toWhistleblower);
     }
 
     function _reject(uint256 positionId, Position storage p, Challenge storage c) private {

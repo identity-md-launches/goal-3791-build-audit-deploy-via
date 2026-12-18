@@ -23,7 +23,7 @@ interface IModelRegistry {
         address owner; // cold REPO_OWNER
         address pendingOwner; // set by transferRepoOwnership, cleared by acceptRepoOwnership
         address maintainer; // hot REPO_MAINTAINER, zero when unset
-        uint64 roleEpoch; // starts at 1, +1 on every owner or maintainer change
+        uint64 roleEpoch; // starts at 1, +1 on every accepted owner transfer and on every setMaintainer call
         uint64 createdAt;
         uint64 commitCount;
         ModelRelation relation;
@@ -61,6 +61,8 @@ interface IModelRegistry {
     event RepoOwnershipTransferred(bytes32 indexed repoId, address indexed previousOwner, address indexed newOwner);
     event RepoMaintainerSet(bytes32 indexed repoId, address indexed previousMaintainer, address indexed newMaintainer);
     event RoleEpochBumped(bytes32 indexed repoId, uint64 roleEpoch);
+    /// @notice `signer` advanced its own `PushCommit` nonce for `repoId` to `newNonce` (REG-01).
+    event NonceInvalidated(bytes32 indexed repoId, address indexed signer, uint256 newNonce);
 
     // ----------------------------------------------------------------- errors
 
@@ -162,6 +164,20 @@ interface IModelRegistry {
     function isRepoWriter(bytes32 repoId, address account) external view returns (bool);
 
     function nonces(bytes32 repoId, address signer) external view returns (uint256);
+
+    /// @notice Void every `PushCommit` signature `msg.sender` has outstanding for `repoId` by
+    ///         advancing its own nonce (REG-01). Grants no role and touches no other signer.
+    function invalidateNonce(bytes32 repoId) external returns (uint256 newNonce);
+
+    /// @notice Up to `limit` (capped at 100) repository ids in creation order from `offset`;
+    ///         empty when `offset` is at or past the end.
+    function repoIdsPage(uint256 offset, uint256 limit) external view returns (bytes32[] memory);
+
+    /// @notice As `repoIdsPage`, over the repositories that name `repoId` as their base.
+    function derivativesPage(bytes32 repoId, uint256 offset, uint256 limit) external view returns (bytes32[] memory);
+
+    /// @notice As `repoIdsPage`, over the commit hashes of `repoId` from its first commit.
+    function commitHashesPage(bytes32 repoId, uint256 offset, uint256 limit) external view returns (bytes32[] memory);
 
     function roleEpoch(bytes32 repoId) external view returns (uint64);
 

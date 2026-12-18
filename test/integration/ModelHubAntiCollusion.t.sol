@@ -1023,7 +1023,7 @@ contract ModelHubAntiCollusionTest is IntegrationBase {
 
         bytes32 actual = staking.currentTermsHash();
         assertTrue(actual != reviewed);
-        vm.expectRevert(abi.encodeWithSelector(SecurityStaking.TermsChanged.selector, reviewed, actual));
+        vm.expectRevert(abi.encodeWithSelector(ISecurityStaking.TermsChanged.selector, reviewed, actual));
         vm.prank(auditor);
         staking.stakeWithTerms(headCommit, address(usdc), 1_000e6, reviewed);
         assertEq(usdc.balanceOf(auditor), 2_000e6);

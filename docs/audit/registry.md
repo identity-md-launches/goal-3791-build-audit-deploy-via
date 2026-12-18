@@ -221,13 +221,26 @@ is affected by the repair.
 
 | Id | Severity | Status |
 |---|---|---|
-| REG-01 | low | fixed in `src/ModelRegistry.sol`; interface/spec update owed (section 6) |
+| REG-01 | low | **closed**: fixed in `src/ModelRegistry.sol`; `invalidateNonce`, `NonceInvalidated` and the `*Page` views are now in `IModelRegistry` and SPEC 3.2 / 3.6 (target `remediation`) |
 | REG-02, REG-03, REG-06, REG-07, REG-10 | informational | examined, no defect found, regression tests kept |
 | REG-04 | informational | open; wallet-code trust, not fixable in the contract |
 | REG-05 | informational | open; relayer-side handling |
 | REG-08 | low | open by design; lineage is a claim |
 | REG-09 | low | open by design; slug squatting |
-| REG-11 | informational | open; tooling outside this target |
+| REG-11 | informational | **closed**: plain `forge coverage --offline --report summary` compiles and runs since target `remediation` (two test doubles took `string calldata` parameters the unoptimized code generator could not place) |
 
 Unresolved critical findings: none. Unresolved high findings: none. Unresolved medium findings:
 none. This statement rests on the review described above and is limited by it.
+
+## Closure (target `remediation`)
+
+- Section 6 item 1 is done: `IModelRegistry` declares `invalidateNonce`, `NonceInvalidated`,
+  `repoIdsPage`, `derivativesPage` and `commitHashesPage`; the event is no longer declared a second
+  time in the contract; SPEC 3.2 and 3.6 document them. Tests:
+  `test/registry/ModelRegistryRemediation.t.sol` (`test_REG01_*`, `test_PageViewsThroughTheSharedInterface`,
+  `test_SharedAbi_RegistryRemediationSelectors`). The selector of `invalidateNonce` is unchanged.
+- Section 6 item 3 is not needed any more: coverage runs without `--ir-minimum` (REG-11).
+- Section 6 item 2 (off-chain guidance for REG-04, REG-05, REG-08) is advice to relayers and
+  clients and stays with this file; REG-09 is in SPEC section 9. These remain informational / low
+  by design, with no contract change possible in an ownerless registry.
+- `ModelRegistry` after remediation: 168/168 lines, 21/21 branches.

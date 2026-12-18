@@ -70,6 +70,11 @@ maintainer, and their power is limited to their own repository.
 - A `MERGE` names one on-chain base; its other parents go in the manifest (`mergeParents`).
 - Relation and base are fixed at creation. `derivativeCount` / `derivativeAt` enumerate the
   children of a repository in creation order; `repoCount` / `repoIdAt` enumerate all repositories.
+- Bounded page views (part of `IModelRegistry`): `repoIdsPage(offset, limit)`,
+  `derivativesPage(repoId, offset, limit)` and `commitHashesPage(repoId, offset, limit)` return up
+  to `min(limit, 100)` ids from `offset` in creation order, and an empty array when `offset` is at
+  or past the end. The cap is the contract constant `MAX_PAGE_SIZE = 100`; it is a read-side bound
+  only and no state-changing rule depends on it.
 
 ### 3.3 `createRepo(slug, baseRepoId, relation) → repoId`
 
@@ -153,6 +158,13 @@ one, then as `pushCommit` with `author = signer`.
 What the signature is bound to, and why a replay fails: the repository and content (struct), the
 parent (history is linear), the signer's per-repository nonce, the deadline, the role epoch (any
 role change voids it), and the chain and contract (domain).
+
+`invalidateNonce(repoId) → newNonce` (audit REG-01): `RepoNotFound`; otherwise
+`nonces(repoId, msg.sender)` increases by one and `NonceInvalidated(repoId, signer, newNonce)` is
+emitted. Every `PushCommit` signature the caller has outstanding for that repository is void. A
+caller moves its own nonce and nobody else's; the call needs and grants no role and writes nothing
+else, so a hot maintainer key can withdraw a signed push without appending a commit and without
+the cold owner.
 
 ### 3.7 Manifest
 
@@ -263,6 +275,24 @@ Checks: `UnsupportedToken`; `ResolverNotSet`; `CommitNotFound` unless
 `IModelRegistry(modelRegistry).commitExists(commitHash)`; `StakeBelowMinimum(amount, minStakeFor(token))`;
 the transfer check; then the resolver is read once (`getPanel()`, `identityRegistry()`,
 `feeRecipient()`) and validated as in `setDisputeResolver` with the current threshold, same errors.
+Then `ConflictedSigner(msg.sender)` unless the panel keeps at least N seats whose signer is not the
+auditor (audit SS-02): a seat signer may stake only while the quorum stays reachable without it.
+
+`stakeWithTerms(commitHash, token, amount, expectedTermsHash) → positionId` (audit SS-01) is
+`stake` plus one check: `TermsChanged(expectedTermsHash, actualTermsHash)` unless the terms the
+position snapshots hash to `expectedTermsHash`. `currentTermsHash()` returns that hash for a
+position opened now and reverts like `stake` while the resolver is unset or unusable:
+
+```
+keccak256(abi.encode(
+  keccak256(abi.encode(treasury, resolver, identityRegistry, feeRecipient)),
+  threshold, bountyFeeBps, panelHash, challengePeriod))
+```
+
+A staker reads `currentTermsHash()`, reviews the panel behind it, and stakes with that value; a
+setter or a resolver change ordered in front of the stake then reverts it instead of swapping the
+panel under the staker. Front ends and integrations SHOULD use `stakeWithTerms`. Plain `stake`
+snapshots whatever is live when it executes and is kept for callers that accept that.
 
 The position snapshots, for its whole life: auditor, token, commit, amount,
 `bond = amount * 1000 / 10000`, `challengeDeadline = now + challengePeriod`, `bountyFeeBps`,
@@ -293,7 +323,9 @@ the stake plus the net bounty and the snapshotted treasury with the bounty fee (
 
 `commitChallenge(positionId, commitment)`: `PositionNotFound`; `WrongState` unless `ACTIVE`;
 `AuditorCannotChallenge` when `msg.sender` is the auditor; `ChallengeWindowClosed` when
-`now >= challengeDeadline`; `EmptyCommitment` for zero; pulls the bond in the position's token.
+`now >= challengeDeadline`; `EmptyCommitment` for zero; `ConflictedSigner(msg.sender)` unless the
+position's snapshotted panel keeps at least N seats signed by neither the auditor nor the
+challenger (audit SS-02); pulls the bond in the position's token.
 Increments `challengeRound`, stores the challenger, the commitment, `committedAt = now`,
 `revealDeadline = now + 1 days`. One challenge is live per position at a time. Emits
 `ChallengeCommitted`.
@@ -346,12 +378,16 @@ unless the supplied arrays hash to the snapshotted `panelHash`; then for every e
    `SignerNotAgentAuthority(signer, agentId)` unless the signer is `owner` or `wallet`;
    `ConflictedSigner(signer)` when `owner` or `wallet` is the auditor or the challenger (the
    original auditor cannot judge its own commit through an agent it controls); a revert of the
-   registry reverts the call;
+   registry reverts the call; `ConflictedSigner(signer)` when `owner`, or a non-zero `wallet`,
+   is also the owner or wallet of a seat counted earlier in the same call (audit SS-03);
 4. `InvalidVerdictSignature(signer)` unless `SignatureChecker` accepts the signature.
 
 Any failing entry reverts the whole call; then `ThresholdNotMet(count, N)` unless
 `signatures.length >= N`. Distinct seats have distinct signers and distinct agent ids because the
-snapshot was validated with `isValidPanel`, so N entries are N different identities. Since
+snapshot was validated with `isValidPanel`; that alone does not make them different identities
+(one account can own two agents, two agents can share a wallet), which is why step 3 also refuses
+a counted seat that shares an ERC-8004 owner or agent wallet with an earlier one. Common control
+the identity registry does not show (two keys of one person) cannot be seen on chain. Since
 `2N > M`, two contradicting verdicts cannot both gather N signatures from one panel. Emits
 `DisputeResolved`.
 
@@ -371,6 +407,33 @@ to the treasury (`rejectedBondSplit`); none of it goes to the auditor, so an aud
 itself for free with a friendly challenger. The challenge is cleared, the state returns to
 `ACTIVE`, `challengeDeadline += now - committedAt`. Emits `ChallengeRejected`.
 
+**Upheld with a named whistleblower** (audit SS-04). One challenge is live per position, so an
+auditor can put a challenge of its own in front of a whistleblower's. To keep that from paying,
+the panel may sign, instead of a `DisputeVerdict`,
+
+```
+DisputeAward(uint256 positionId,bytes32 commitHash,address auditor,address challenger,bytes32 evidenceHash,uint32 challengeRound,address whistleblower,bytes32 panelHash)
+```
+
+under the same domain (`hashAward(positionId, whistleblower)`).
+`resolveDisputeWithAward(positionId, whistleblower, panelSigners, panelAgentIds, signatures)`,
+anyone: `WrongState` unless `DISPUTED`; `OracleDeadlinePassed`; `ZeroAddress` for a zero
+`whistleblower`; `ConflictedSigner(whistleblower)` when it is the auditor or the signer of any seat
+of the snapshotted panel; `PanelMismatch`; then steps 1 to 4 and the threshold exactly as
+`resolveDispute`, over the award digest. The outcome is the upheld table above with one change:
+the `S * 7000 / 10000` share is credited to `whistleblower` and the challenger receives its bond
+`B` and nothing else. Emits `DisputeResolved(positionId, true, count)`, `Slashed`, and, when
+`whistleblower` is not the challenger, `WhistleblowerAwarded(positionId, whistleblower, challenger, amount)`.
+The two typed structs have different type hashes, so a verdict is never an award or the reverse,
+and an award names one account. The panel already decides whether a stake is slashed; it now also
+decides who found the problem, which transaction ordering cannot.
+
+`claimPriority(positionId, commitment)`: `WrongState` unless `CHALLENGE_COMMITTED` or `DISPUTED`;
+`AuditorCannotChallenge` for the auditor; `ConflictedSigner(msg.sender)` for the challenger;
+`EmptyCommitment`. Emits `PriorityClaimed(positionId, challengeRound, claimant, commitment)` and
+does nothing else: no storage, no funds, no effect on the live challenge. It gives a front-run
+whistleblower an on-chain timestamp for a hidden evidence commitment that the panel can weigh.
+
 `exitOracleTimeout(positionId)`, anyone: `WrongState` unless `DISPUTED`; `OracleDeadlineNotPassed`
 while `now <= oracleDeadline`. State `TIMED_OUT`: the stake is credited back to the auditor, the
 bond back to the challenger, the accrued bounty back to the pool; nobody is fined for an oracle
@@ -387,14 +450,21 @@ There is one pool per `(commitHash, token)` with `totalStaked`, an accumulator `
 - *distribute(x)*: when `totalStaked == 0`, `unallocated += x`; otherwise
   `acc += x * 1e18 / totalStaked`.
 - `fundBounty` distributes `amount`.
-- `stake`: `rewardDebt = amount * acc / 1e18` with `acc` as it was; `totalStaked += amount`; then,
+- `stake`: `rewardDebt = ceil(amount * acc / 1e18)` with `acc` as it was (rounded up, so positions
+  together can never collect more than was funded; audit SS-08); `totalStaked += amount`; then,
   when `unallocated > 0`, it is distributed and zeroed (it can only be non-zero when nobody was
   staked, so it goes to the new position).
-- `pendingBounty = amount * acc / 1e18 - rewardDebt` while the position is not terminal.
+- `pendingBounty = amount * acc / 1e18 - rewardDebt`, floored at zero, while the position is not
+  terminal.
 - `release`: `gross = pendingBounty`, `fee = gross * bountyFeeBps / 10000` (snapshotted rate) to
   the snapshotted treasury, `gross - fee` to the auditor; `totalStaked -= amount`.
 - slash and oracle timeout: `totalStaked -= amount` first, then the position's pending bounty is
   distributed again, to the remaining positions or to `unallocated`.
+
+`withdraw(token)` pays everything credited to `msg.sender`; `withdrawFor(account, token)` (audit
+SS-07), anyone, pays everything credited to `account` to `account` itself, so a credited contract
+that cannot call `withdraw` (a treasury, a resolver's fee recipient) is still paid. Both revert
+with `NothingToWithdraw` for a zero credit and emit `Withdrawn(account, token, amount)`.
 
 ### 4.8 Invariants
 

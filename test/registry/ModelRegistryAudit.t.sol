@@ -37,7 +37,7 @@ contract ModelRegistryAuditTest is RegistryFixture {
 
         // The repair: the hot key withdraws it alone, without a commit and without the owner.
         vm.expectEmit(true, true, false, true, address(reg));
-        emit ModelRegistry.NonceInvalidated(repo, maintainer, 1);
+        emit IModelRegistry.NonceInvalidated(repo, maintainer, 1);
         vm.prank(maintainer);
         uint256 newNonce = reg.invalidateNonce(repo);
         assertEq(newNonce, 1);

@@ -8,20 +8,23 @@ Sepolia. Toolchain: forge 1.9.0, solc 0.8.38, vendored OpenZeppelin v5.7.0, `via
 
 | Id | Severity | Title | Status |
 |---|---|---|---|
-| SS-01 | Medium (high impact, privileged actor) | A setter or resolver change ordered in front of `stake` swaps the dispute panel under the staker | **Fixed for `stakeWithTerms`**; plain `stake` stays unpinned (shared ABI) |
+| SS-01 | Medium (high impact, privileged actor) | A setter or resolver change ordered in front of `stake` swaps the dispute panel under the staker | **Closed**: `stakeWithTerms` / `currentTermsHash` / `TermsChanged` are in `ISecurityStaking` and SPEC 4.4; plain `stake` kept as a documented caller choice (remediation) |
 | SS-02 | Medium | A party that sits on the panel makes the quorum unreachable | **Fixed** |
 | SS-03 | Medium | One ERC-8004 controller behind several seats is counted several times | **Fixed** |
-| SS-04 | Medium | An auditor front-runs the whistleblower with its own challenge and keeps 70% | **Open** (needs a specification change) |
+| SS-04 | Medium | An auditor front-runs the whistleblower with its own challenge and keeps 70% | **Closed**: `resolveDisputeWithAward` + `claimPriority` (remediation); residual attribution trust in the panel, Low |
 | SS-05 | Low | An oracle that does not answer lets any challenger push an auditor out without its bounty, at no cost | Open (specified behaviour, trust assumption) |
 | SS-06 | Low | Bounty timing: unchallengeable positions keep earning; just-in-time and first-staker capture | Open (specified behaviour) |
-| SS-07 | Low | A credited contract that cannot call `withdraw` strands its credit | Open (needs an ABI addition) |
-| SS-08 | Info | `rewardDebt` is rounded up; SPEC 4.7 writes a floor | Open (documentation) |
+| SS-07 | Low | A credited contract that cannot call `withdraw` strands its credit | **Closed**: `withdrawFor` (remediation) |
+| SS-08 | Info | `rewardDebt` is rounded up; SPEC 4.7 writes a floor | **Closed**: SPEC 4.7 follows the code (remediation) |
 | SS-09 | Info | Rounding dust: slash remainder to the dispute fee, bounty dust stays in the contract | Accepted |
 | SS-10 | Info | A panel signer with code (ERC-1271, or an EIP-7702 delegated account) is checked by ERC-1271 only | Accepted |
 | SS-11 | Info | Views read during a token callback see a half-updated `totalAccounted` | Accepted |
 
-**Unresolved findings by severity: critical 0, high 0, medium 1 fully open (SS-04) and 1 partly
-open (SS-01: closed for callers of `stakeWithTerms`, open for callers of `stake`), low 3.**
+**Unresolved findings by severity after target `remediation`: critical 0, high 0, medium 0.
+Accepted low: SS-05, SS-06, and the SS-04 residual (reward attribution rests on the panel).**
+The status before remediation was: medium 1 fully open (SS-04) and 1 partly open (SS-01), low 3.
+Closure evidence is in the section "Closure (target `remediation`)" at the end of this file and
+in `docs/audit/remediation.md`.
 No finding lets anyone take funds out of the accounting: balance conservation held under every
 attack tried.
 
@@ -218,3 +221,33 @@ The one line reported unhit is the final `return false` of `_sharesController`, 
 successful multi-seat verdict executes; the miss is an artefact of the `--ir-minimum` source map.
 The invariant run made 2,048 handler calls per invariant (32 runs, depth 64) with reverts allowed.
 No deployment or broadcast is part of this work.
+
+## Closure (target `remediation`)
+
+Written by the remediation target; the findings above are kept as first recorded. Tests named
+here are in `test/staking/SecurityStakingRemediation.t.sol` unless a file is given.
+
+| Id | Change | Evidence |
+|---|---|---|
+| SS-01 | `stakeWithTerms`, `currentTermsHash`, `error TermsChanged` moved into `ISecurityStaking`; SPEC 4.4 documents them and tells integrations to stake through the pinned call. Plain `stake` is unchanged because the goal's ABI names it; using it is a documented caller choice, and `test_SS01_Exploit_OwnerSwapsPanelInFrontOfPlainStake` (`SecurityStakingAudit.t.sol`) still shows what that choice costs. | `test_SS01_PinnedStakeThroughTheSharedInterface`, `test_SharedAbi_RemediationSelectorsAndTopics`, and the four `test_SS01_*` tests of `SecurityStakingAudit.t.sol` |
+| SS-02 | SPEC 4.4 and 4.5 now state the entry rule (`ConflictedSigner` at `stake` and `commitChallenge`). No code change. | existing `test_SS02_*`, `testFuzz_SS02_*` |
+| SS-03 | SPEC 4.6 corrected: the wrong sentence is replaced and the shared-controller `ConflictedSigner` case is listed. No code change. | existing `test_SS03_*` |
+| SS-04 | New `resolveDisputeWithAward(positionId, whistleblower, ...)` over a new `DisputeAward` typed struct: the panel names who receives the 70% share; the on-chain challenger gets its bond and nothing else. New `claimPriority` (event only) timestamps a front-run claim. With the panel naming the whistleblower, a self-challenge recovers 0% of the stake instead of 70%. | `test_SS04_PanelNamesWhistleblower_SelfChallengeRecoversNothing`, `test_SS04_Award_*` (state, deadline, beneficiary, seat rules, type and round binding), `test_SS04_HashAward_IsTheDocumentedEip712Digest`, `testFuzz_SS04_AwardConservesExactly`, `test_SS04_ClaimPriority_*` |
+| SS-07 | New `withdrawFor(account, token)`: anyone triggers the payout, the credited account is always the payee. | `test_SS07_*`, `testFuzz_SS07_WithdrawForNeverMovesAnotherAccountsCredit` |
+| SS-08 | SPEC 4.7 now writes the ceiling for `rewardDebt` and the zero floor of `pendingBounty`. | existing `test_CheckpointRoundingNeverOverpays` |
+
+What SS-04 still leaves, stated plainly: the contract cannot tell an auditor's second address from
+an honest challenger, so the award depends on the panel learning of the front-run whistleblower
+(off chain, or through `PriorityClaimed`) and judging the claim. If the panel signs a plain
+`DisputeVerdict` for a self-challenge, the old 70% recovery still happens
+(`test_Residual_SS04_SelfChallengeCapsTheLossAt30Percent` is kept to show it). That is the same
+trust the panel already carries for the slash itself, and it is rated Low. A panel majority could
+already direct a slash to an address it controls by challenging through it, so naming a
+beneficiary gives a dishonest majority nothing it did not have.
+
+SS-05 and SS-06 are unchanged, Low, specified behaviour: SS-05 rests on panel liveness, and SS-06
+would need `release` to be callable by anyone or accrual to stop at the deadline, both of which
+change payouts the goal's economics describe; neither was changed here.
+
+No owner function was added: `resolveDisputeWithAward`, `claimPriority` and `withdrawFor` are
+permissionless, and the four `onlyOwner` functions are the same four as before.

@@ -79,7 +79,7 @@ contract SecurityStakingAuditTest is StakingBase {
         bytes32 actual = staking.currentTermsHash();
         assertTrue(actual != reviewed);
 
-        vm.expectRevert(abi.encodeWithSelector(SecurityStaking.TermsChanged.selector, reviewed, actual));
+        vm.expectRevert(abi.encodeWithSelector(ISecurityStaking.TermsChanged.selector, reviewed, actual));
         vm.prank(auditor);
         staking.stakeWithTerms(COMMIT, address(usdc), S, reviewed);
         assertEq(usdc.balanceOf(auditor), S, "nothing was pulled");
@@ -139,7 +139,7 @@ contract SecurityStakingAuditTest is StakingBase {
         bytes32 h6 = staking.currentTermsHash();
         assertTrue(h6 != h5, "panel");
 
-        vm.expectRevert(abi.encodeWithSelector(SecurityStaking.TermsChanged.selector, h5, h6));
+        vm.expectRevert(abi.encodeWithSelector(ISecurityStaking.TermsChanged.selector, h5, h6));
         vm.prank(auditor);
         staking.stakeWithTerms(COMMIT, address(usdc), S, h5);
         vm.prank(auditor);
@@ -613,7 +613,10 @@ contract SecurityStakingAuditTest is StakingBase {
 
     // --------------------------------------------- residual (reported) behaviour
 
-    /// @dev SS-04, open. An auditor about to be slashed puts its own second address in the single
+    /// @dev SS-04 as first reported, kept as the baseline: this is what a plain `DisputeVerdict`
+    ///      still pays. The fix is `resolveDisputeWithAward` (SecurityStakingRemediation.t.sol),
+    ///      with which the panel names the whistleblower and the sybil recovers only its bond.
+    ///      An auditor about to be slashed puts its own second address in the single
     ///      challenge slot first: the real whistleblower is locked out and the pair keeps 70%.
     function test_Residual_SS04_SelfChallengeCapsTheLossAt30Percent() public {
         uint256 id = _stake(S);

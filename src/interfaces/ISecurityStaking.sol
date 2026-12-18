@@ -125,6 +125,15 @@ interface ISecurityStaking {
         uint256 indexed positionId, address indexed auditor, uint256 stake, uint256 bountyNet, uint256 bountyFee
     );
     event Withdrawn(address indexed account, address indexed token, uint256 amount);
+    /// @notice SS-04: an upheld verdict named `whistleblower` as the receiver of the 70% share.
+    ///         Emitted after `Slashed`, only by `resolveDisputeWithAward`.
+    event WhistleblowerAwarded(
+        uint256 indexed positionId, address indexed whistleblower, address indexed challenger, uint256 amount
+    );
+    /// @notice SS-04: `claimant` timestamped a hidden evidence commitment against a live challenge.
+    event PriorityClaimed(
+        uint256 indexed positionId, uint32 indexed challengeRound, address indexed claimant, bytes32 commitment
+    );
     event TreasurySet(address indexed previousTreasury, address indexed newTreasury);
     event StablecoinAdded(address indexed token, uint8 decimals);
     event DisputeResolverSet(address indexed resolver, uint256 threshold);
@@ -174,11 +183,20 @@ interface ISecurityStaking {
     error InvalidVerdictSignature(address signer);
     error ThresholdNotMet(uint256 signatures, uint256 threshold);
     error NothingToWithdraw();
+    /// @notice SS-01: `stakeWithTerms` found terms other than the ones the staker pinned.
+    error TermsChanged(bytes32 expectedTermsHash, bytes32 actualTermsHash);
 
     // ------------------------------------------------------- auditors, sponsors
 
     /// @notice Open a position: stake `amount` of a supported stablecoin on an existing commit.
     function stake(bytes32 commitHash, address token, uint256 amount) external returns (uint256 positionId);
+
+    /// @notice `stake`, reverting with `TermsChanged` unless the terms the position snapshots hash
+    ///         to `expectedTermsHash`, read from `currentTermsHash()` after reviewing the panel
+    ///         (SS-01). Front ends and integrations SHOULD stake through this function.
+    function stakeWithTerms(bytes32 commitHash, address token, uint256 amount, bytes32 expectedTermsHash)
+        external
+        returns (uint256 positionId);
 
     /// @notice Add `amount` of `token` to the bounty of `commitHash`. Not refundable.
     function fundBounty(bytes32 commitHash, address token, uint256 amount) external;
@@ -207,6 +225,25 @@ interface ISecurityStaking {
         VerdictSignature[] calldata signatures
     ) external;
 
+    /// @notice Anyone, with at least N valid `DisputeAward` signatures of the snapshotted panel:
+    ///         an upheld verdict whose 70% whistleblower share is credited to `whistleblower`,
+    ///         the account the panel found to be the origin of the evidence, instead of to the
+    ///         on-chain challenger. The challenger gets its bond back and nothing else (SS-04).
+    /// @dev `whistleblower` must be non-zero and neither the auditor nor a seat signer of the
+    ///      snapshotted panel. All seat rules of `resolveDispute` apply.
+    function resolveDisputeWithAward(
+        uint256 positionId,
+        address whistleblower,
+        address[] calldata panelSigners,
+        uint256[] calldata panelAgentIds,
+        VerdictSignature[] calldata signatures
+    ) external;
+
+    /// @notice Anyone but the auditor and the challenger, while a challenge is committed or
+    ///         disputed: publish a hidden evidence commitment for the panel to weigh when it
+    ///         names the whistleblower. Moves no funds and writes no storage (SS-04).
+    function claimPriority(uint256 positionId, bytes32 commitment) external;
+
     /// @notice Anyone, after the oracle deadline passed without a verdict.
     function exitOracleTimeout(uint256 positionId) external;
 
@@ -214,6 +251,10 @@ interface ISecurityStaking {
 
     /// @notice Pay out everything credited to `msg.sender` in `token`.
     function withdraw(address token) external returns (uint256 amount);
+
+    /// @notice Anyone: pay out everything credited to `account` in `token`, to `account` itself.
+    ///         Lets a credited contract that cannot call `withdraw` be paid (SS-07).
+    function withdrawFor(address account, address token) external returns (uint256 amount);
 
     // ------------------------------------------------------------------ owner
 
@@ -277,6 +318,15 @@ interface ISecurityStaking {
 
     /// @notice The EIP-712 digest a panel member signs for the position's current dispute.
     function hashVerdict(uint256 positionId, bool upheld) external view returns (bytes32);
+
+    /// @notice The EIP-712 `DisputeAward` digest a panel member signs to uphold the position's
+    ///         current dispute and name `whistleblower` as the receiver of the 70% share.
+    function hashAward(uint256 positionId, address whistleblower) external view returns (bytes32);
+
+    /// @notice Hash of the terms a position opened now would snapshot: treasury, resolver, identity
+    ///         registry, fee recipient, threshold, bounty fee, panel hash and challenge period.
+    ///         Reverts like `stake` while the resolver is unset or unusable (SS-01).
+    function currentTermsHash() external view returns (bytes32);
 
     /// @notice The commitment `challenger` must post to later reveal `evidenceHash` with `salt`
     ///         in the position's next challenge round.

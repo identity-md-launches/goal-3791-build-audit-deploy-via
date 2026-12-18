@@ -68,6 +68,11 @@ library ModelHubSpec {
         "DisputeVerdict(uint256 positionId,bytes32 commitHash,address auditor,address challenger,bytes32 evidenceHash,uint32 challengeRound,bool upheld,bytes32 panelHash)"
     );
 
+    /// @dev An upheld verdict that also names who receives the whistleblower share (SS-04).
+    bytes32 internal constant DISPUTE_AWARD_TYPEHASH = keccak256(
+        "DisputeAward(uint256 positionId,bytes32 commitHash,address auditor,address challenger,bytes32 evidenceHash,uint32 challengeRound,address whistleblower,bytes32 panelHash)"
+    );
+
     bytes32 internal constant CHALLENGE_COMMITMENT_TYPEHASH = keccak256(
         "ChallengeCommitment(uint256 chainId,address staking,uint256 positionId,uint32 challengeRound,address challenger,bytes32 evidenceHash,bytes32 salt)"
     );
@@ -272,6 +277,31 @@ library ModelHubSpec {
                 challenger,
                 evidenceHash,
                 salt
+            )
+        );
+    }
+
+    function awardStructHash(
+        uint256 positionId,
+        bytes32 commitHash_,
+        address auditor,
+        address challenger,
+        bytes32 evidenceHash,
+        uint32 challengeRound,
+        address whistleblower,
+        bytes32 panelHash_
+    ) internal pure returns (bytes32) {
+        return keccak256(
+            abi.encode(
+                DISPUTE_AWARD_TYPEHASH,
+                positionId,
+                commitHash_,
+                auditor,
+                challenger,
+                evidenceHash,
+                challengeRound,
+                whistleblower,
+                panelHash_
             )
         );
     }

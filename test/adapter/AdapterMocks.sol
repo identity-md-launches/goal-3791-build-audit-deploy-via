@@ -43,10 +43,10 @@ contract SilentReputation {
         uint256,
         int128,
         uint8,
-        string calldata,
-        string calldata,
-        string calldata,
-        string calldata,
+        string memory,
+        string memory,
+        string memory,
+        string memory,
         bytes32
     ) external {
         // intentionally does not record anything
@@ -80,10 +80,10 @@ contract ReentrantReputation {
         uint256 agentId,
         int128,
         uint8,
-        string calldata,
-        string calldata,
-        string calldata,
-        string calldata,
+        string memory,
+        string memory,
+        string memory,
+        string memory,
         bytes32
     ) external {
         _lastIndex += 1;
