@@ -83,14 +83,14 @@ schemes (including post-quantum ones) work without a contract change.
 ## Build and test
 
 Requires Foundry. `foundry.toml` does not pin the compiler, so pass it on the command line. The
-release evidence in this repository was produced with **solc 0.8.37+commit.f401782d**:
+release evidence in this repository was produced with **solc 0.8.38+commit.1835d247**:
 
 ```sh
-forge build --offline --use 0.8.37
-forge test --offline --use 0.8.37                 # full suite
-forge test --offline --use 0.8.37 --gas-report    # with the gas tables
-forge coverage --offline --use 0.8.37 --report summary
-forge build --offline --use 0.8.37 --sizes
+forge build --offline --use 0.8.38
+forge test --offline --use 0.8.38                 # full suite
+forge test --offline --use 0.8.38 --gas-report    # with the gas tables
+forge coverage --offline --use 0.8.38 --report summary
+forge build --offline --use 0.8.38 --sizes
 
 # one area at a time
 forge test --offline --match-path 'test/registry/*.t.sol'
@@ -128,6 +128,14 @@ instrumented for coverage, and then:
 - regenerates every evidence file and compares it with the committed one, so evidence that no
   longer matches the sources fails the gate.
 
+If the recorded compiler is not installed for offline use, the gate does not download it. It
+measures with the compiler forge resolves offline and says so: everything that does not depend on
+the compiler version (ABIs, source, test, dependency, configuration and audit digests, test results,
+coverage records, the set of measured functions) is still compared exactly and every gate still
+applies to the fresh measurement, while the recorded metadata, bytecode hashes, code sizes and
+deployment gas are reported as **not re-verified on this machine**. The launcher must compile
+with the recorded compiler; reproduce those figures with `--use` on a machine that has it.
+
 It prints the measured counts and percentages, test, fuzz and invariant results, code sizes, gas
 per function, review status and deployment readiness. It ignores `FOUNDRY_*` environment
 overrides and writes nothing to the repository.
@@ -140,7 +148,7 @@ overrides and writes nothing to the repository.
 | Release manifest | `docs/release/manifest.json` | exactly, apart from the forge version line |
 | solc metadata per contract | `docs/release/metadata/*.json` | exactly (whitespace-insensitive) |
 | Coverage report | `docs/coverage.md`, `docs/release/coverage/summary.tsv` | exactly |
-| Raw coverage tracefile | `docs/release/coverage/lcov.info` | covered lines, branches and functions |
+| Raw coverage tracefile | `docs/release/coverage/production.lcov` | covered lines, branches and functions |
 | Gas report | `docs/gas-report.md`, `docs/release/gas/*` | see below |
 | Per-suite test results | `docs/release/tests/suites.tsv` | exactly |
 
@@ -188,7 +196,7 @@ launch path.
 3. Rehearse offline, with no broadcast:
 
    ```sh
-   forge script script/deploy/Deploy.s.sol --offline --use 0.8.37 --chain 11155111 \
+   forge script script/deploy/Deploy.s.sol --offline --use 0.8.38 --chain 11155111 \
      --sig "run(address,address)" "$OWNER" "$TREASURY"
    ```
 
@@ -200,7 +208,7 @@ launch path.
    3. `AgentReputationAdapter(modelRegistry)`
 5. After the launch, run the read-only `check(...)` entry point of the deploy script against the
    new addresses and verify the sources on the explorer with compiler
-   `0.8.37+commit.f401782d`, 200 optimizer runs and EVM version `cancun` (commands in
+   `0.8.38+commit.1835d247`, 200 optimizer runs and EVM version `cancun` (commands in
    `docs/DEPLOY.md`). The launched creation code must hash to the `creationCodeKeccak256` values in
    `docs/release/manifest.json`.
 6. Owner configuration, in this order. Staking reverts until the first two are done:
@@ -212,7 +220,8 @@ launch path.
    unusable.
 7. Record the addresses, transaction hashes and verification links. Until then they stay `pending`.
 
-`docs/DEPLOY.md` still identifies solc 0.8.38 and its section 2 lists the `SecurityStaking`
-creation code hash, sizes and gas from before the remediation changes. For this release use the
-compiler and all three contracts' current bytecode figures in `docs/release/manifest.json` and
-`docs/gas-report.md`; the deployment guide needs an out-of-scope update.
+`docs/DEPLOY.md` names the same compiler, and its section 2 figures for `ModelRegistry` and
+`AgentReputationAdapter` equal the manifest. Its `SecurityStaking` row (creation code hash, sizes
+and gas) predates the remediation changes: for `SecurityStaking` use the figures in
+`docs/release/manifest.json` and `docs/gas-report.md`. Correcting that row is an out-of-scope
+update to the deployment guide.

@@ -264,10 +264,11 @@ lcov_normalize() {
 }
 
 parse_coverage() {
-  : > "$W/coverage/lcov.info"; : > "$W/coverage/summary.tsv"; : > "$W/coverage/other.tsv"
+  : > "$W/coverage/production.lcov"; : > "$W/coverage/summary.tsv"; : > "$W/coverage/other.tsv"
+  C_LF=0; C_LH=0; C_BRF=0; C_BRH=0; C_FNF=0; C_FNH=0
   [ -s "$W/coverage/lcov.all.info" ] || return 0
   # Raw evidence: the production records (src/**) of the tracefile, untouched.
-  awk '/^SF:/ { keep = ($0 ~ /^SF:src\//) } keep { print }' "$W/coverage/lcov.all.info" > "$W/coverage/lcov.info"
+  awk '/^SF:/ { keep = ($0 ~ /^SF:src\//) } keep { print }' "$W/coverage/lcov.all.info" > "$W/coverage/production.lcov"
   # Counts are recomputed from the DA/BRDA/FNDA records, not read from the LF/LH summary lines.
   awk -F: '
     /^SF:/ { f = $2; if (!(f in seen)) { seen[f] = 1; order[++n] = f } next }
@@ -383,7 +384,7 @@ render() {
     cp "$W/abi/$c.json" "$D/abi/$c.json"
     cp "$W/metadata/$c.json" "$D/docs/release/metadata/$c.json"
   done
-  cp "$W/coverage/lcov.info" "$D/docs/release/coverage/lcov.info"
+  cp "$W/coverage/production.lcov" "$D/docs/release/coverage/production.lcov"
   cp "$W/coverage/summary.tsv" "$D/docs/release/coverage/summary.tsv"
   cp "$W/gas/gas-report.txt" "$D/docs/release/gas/gas-report.txt"
   cp "$W/gas/deterministic.tsv" "$D/docs/release/gas/deterministic.tsv"
@@ -479,7 +480,7 @@ render_manifest() {
   echo '  "coverage": {'
   echo '    "command": "forge coverage --offline --use '"$SOLC_SHORT"' --report lcov",'
   echo '    "gate": "strictly more than '$COVERAGE_THRESHOLD'% of lines AND of branches, per production file and combined; zero denominators rejected",'
-  echo '    "raw": "docs/release/coverage/lcov.info",'
+  echo '    "raw": "docs/release/coverage/production.lcov",'
   echo '    "files": {'
   n=$(awk 'END {print NR}' "$W/coverage/summary.tsv"); i=0
   while IFS='	' read -r f lf lh bf bh ff fh; do
@@ -532,7 +533,7 @@ Do not edit by hand: \`script/release/check.sh\` regenerates this file and fails
 - Compiler: solc $SOLC_VERSION (forge coverage disables the optimizer and \`viaIR\` for instrumentation)
 - Production sources digest (\`src\`, $N_SRC files): \`sha256:$D_SRC\`
 - Test sources digest (\`test\`, $N_TEST files): \`sha256:$D_TEST\`
-- Raw evidence: \`docs/release/coverage/lcov.info\` (the \`src/**\` records of the tracefile, unmodified)
+- Raw evidence: \`docs/release/coverage/production.lcov\` (the \`src/**\` records of the tracefile, unmodified)
 - Counts below are recomputed from the \`DA\`, \`BRDA\` and \`FNDA\` records, not copied from a summary.
 
 Gate: strictly more than $COVERAGE_THRESHOLD% of lines **and** of branches, for every production
