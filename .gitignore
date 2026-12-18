@@ -1,0 +1,5 @@
+# Foundry build output and caches
+out/
+cache/
+broadcast/
+lcov.info
