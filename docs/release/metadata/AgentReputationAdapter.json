@@ -1,0 +1,886 @@
+{
+  "compiler": {
+    "version": "0.8.38+commit.1835d247"
+  },
+  "language": "Solidity",
+  "output": {
+    "abi": [
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "modelRegistry_",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "constructor"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "CommitNotFound"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "FeedbackNotRecorded"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "length",
+            "type": "uint256"
+          }
+        ],
+        "type": "error",
+        "name": "IndexOutOfBounds"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidTag"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidURI"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint8",
+            "name": "valueDecimals",
+            "type": "uint8"
+          }
+        ],
+        "type": "error",
+        "name": "InvalidValueDecimals"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "ModelRegistryInvalid"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address"
+          },
+          {
+            "internalType": "address",
+            "name": "reputationIdentityRegistry",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "NamespaceMismatch"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "NotAgentAuthority"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "ReentrancyGuardReentrantCall"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "registry",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "RegistryNotContract"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "subjectAgentId",
+            "type": "uint256"
+          }
+        ],
+        "type": "error",
+        "name": "SelfBenchmark"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "value",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "length",
+            "type": "uint256"
+          }
+        ],
+        "type": "error",
+        "name": "StringsInsufficientHexLength"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "attestationId",
+            "type": "uint256",
+            "indexed": true
+          },
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256",
+            "indexed": false
+          },
+          {
+            "internalType": "address",
+            "name": "attester",
+            "type": "address",
+            "indexed": false
+          },
+          {
+            "internalType": "bytes32",
+            "name": "schema",
+            "type": "bytes32",
+            "indexed": false
+          },
+          {
+            "internalType": "bytes32",
+            "name": "claimHash",
+            "type": "bytes32",
+            "indexed": false
+          },
+          {
+            "internalType": "string",
+            "name": "claimURI",
+            "type": "string",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "AttestationRecorded",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "benchmarkId",
+            "type": "uint256",
+            "indexed": true
+          },
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "reputationRegistry",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address",
+            "indexed": false
+          },
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256",
+            "indexed": false
+          },
+          {
+            "internalType": "uint256",
+            "name": "subjectAgentId",
+            "type": "uint256",
+            "indexed": false
+          },
+          {
+            "internalType": "address",
+            "name": "attester",
+            "type": "address",
+            "indexed": false
+          },
+          {
+            "internalType": "int128",
+            "name": "value",
+            "type": "int128",
+            "indexed": false
+          },
+          {
+            "internalType": "uint8",
+            "name": "valueDecimals",
+            "type": "uint8",
+            "indexed": false
+          },
+          {
+            "internalType": "uint64",
+            "name": "feedbackIndex",
+            "type": "uint64",
+            "indexed": false
+          },
+          {
+            "internalType": "string",
+            "name": "benchmarkTag",
+            "type": "string",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "BenchmarkRecorded",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "schema",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "claimHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "claimURI",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "attest",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "attestationId",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "attestationCount",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "attestationCountOf",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "attestationIdAt",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "benchmarkCount",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "benchmarkCountOf",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "benchmarkIdAt",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "attestationId",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "getAttestation",
+        "outputs": [
+          {
+            "internalType": "struct IAgentReputationAdapter.Attestation",
+            "name": "",
+            "type": "tuple",
+            "components": [
+              {
+                "internalType": "address",
+                "name": "identityRegistry",
+                "type": "address"
+              },
+              {
+                "internalType": "uint256",
+                "name": "agentId",
+                "type": "uint256"
+              },
+              {
+                "internalType": "address",
+                "name": "attester",
+                "type": "address"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "commitHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "schema",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "claimHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint64",
+                "name": "timestamp",
+                "type": "uint64"
+              },
+              {
+                "internalType": "string",
+                "name": "claimURI",
+                "type": "string"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "benchmarkId",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "getBenchmark",
+        "outputs": [
+          {
+            "internalType": "struct IAgentReputationAdapter.Benchmark",
+            "name": "",
+            "type": "tuple",
+            "components": [
+              {
+                "internalType": "address",
+                "name": "identityRegistry",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "reputationRegistry",
+                "type": "address"
+              },
+              {
+                "internalType": "uint256",
+                "name": "agentId",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "subjectAgentId",
+                "type": "uint256"
+              },
+              {
+                "internalType": "address",
+                "name": "attester",
+                "type": "address"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "commitHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "int128",
+                "name": "value",
+                "type": "int128"
+              },
+              {
+                "internalType": "uint8",
+                "name": "valueDecimals",
+                "type": "uint8"
+              },
+              {
+                "internalType": "uint64",
+                "name": "feedbackIndex",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "timestamp",
+                "type": "uint64"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "resultHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "string",
+                "name": "benchmarkTag",
+                "type": "string"
+              },
+              {
+                "internalType": "string",
+                "name": "resultURI",
+                "type": "string"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "address",
+            "name": "identityRegistry",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "agentId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "isAgentAuthority",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "modelRegistry",
+        "outputs": [
+          {
+            "internalType": "address",
+            "name": "",
+            "type": "address"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "struct IAgentReputationAdapter.BenchmarkInput",
+            "name": "input",
+            "type": "tuple",
+            "components": [
+              {
+                "internalType": "address",
+                "name": "identityRegistry",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "reputationRegistry",
+                "type": "address"
+              },
+              {
+                "internalType": "uint256",
+                "name": "agentId",
+                "type": "uint256"
+              },
+              {
+                "internalType": "uint256",
+                "name": "subjectAgentId",
+                "type": "uint256"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "commitHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "int128",
+                "name": "value",
+                "type": "int128"
+              },
+              {
+                "internalType": "uint8",
+                "name": "valueDecimals",
+                "type": "uint8"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "resultHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "string",
+                "name": "benchmarkTag",
+                "type": "string"
+              },
+              {
+                "internalType": "string",
+                "name": "resultURI",
+                "type": "string"
+              }
+            ]
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "submitBenchmark",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "benchmarkId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint64",
+            "name": "feedbackIndex",
+            "type": "uint64"
+          }
+        ]
+      }
+    ],
+    "devdoc": {
+      "kind": "dev",
+      "methods": {},
+      "version": 1
+    },
+    "userdoc": {
+      "kind": "user",
+      "methods": {
+        "attest(address,uint256,bytes32,bytes32,bytes32,string)": {
+          "notice": "Record that agent `agentId` of `identityRegistry` makes a claim about `commitHash`.         `msg.sender` must be an authority of the agent."
+        },
+        "isAgentAuthority(address,uint256,address)": {
+          "notice": "Whether `account` is the owner, the approved address, an approved-for-all operator         or the verified agent wallet of `agentId` in `identityRegistry`."
+        },
+        "modelRegistry()": {
+          "notice": "The ModelRegistry this adapter is bound to for its whole life."
+        },
+        "submitBenchmark((address,address,uint256,uint256,bytes32,int128,uint8,bytes32,string,string))": {
+          "notice": "Record a benchmark result of `commitHash` produced by agent `agentId` and forward it         as ERC-8004 feedback about `subjectAgentId` with a real `giveFeedback` call on         `reputationRegistry`. `msg.sender` must be an authority of `agentId` and must not be         an authority of `subjectAgentId`."
+        }
+      },
+      "version": 1
+    }
+  },
+  "settings": {
+    "remappings": [
+      "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+      "forge-std/=lib/forge-std/src/",
+      "openzeppelin-contracts/=lib/openzeppelin-contracts/contracts/"
+    ],
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "metadata": {
+      "bytecodeHash": "none"
+    },
+    "compilationTarget": {
+      "src/AgentReputationAdapter.sol": "AgentReputationAdapter"
+    },
+    "evmVersion": "cancun",
+    "libraries": {}
+  },
+  "sources": {
+    "lib/openzeppelin-contracts/contracts/token/ERC721/IERC721.sol": {
+      "keccak256": "0xf78f05f3b8c9f75570e85300d7b4600d7f6f6a198449273f31d44c1641adb46f",
+      "urls": [
+        "bzz-raw://e28b872613b45e0e801d4995aa4380be2531147bfe2d85c1d6275f1de514fba3",
+        "dweb:/ipfs/QmeeFcfShHYaS3BdgVj78nxR28ZaVUwbvr66ud8bT6kzw9"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Bytes.sol": {
+      "keccak256": "0xa34f1a24f9138bd6bafa5b6cf5d513a45097266204caa1b3e5038e728bfe45b4",
+      "urls": [
+        "bzz-raw://4dc3d6b3593089cd12d1919d7515e2ff1f8a08a88705bd52421c5be8573a0c0c",
+        "dweb:/ipfs/QmTCFpJfm75KqM23LA2iiJS53cSfRqpnUqdx7XSfUNE851"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Panic.sol": {
+      "keccak256": "0xf7fe324703a64fc51702311dc51562d5cb1497734f074e4f483bfb6717572d7a",
+      "urls": [
+        "bzz-raw://c6a5ff4f9fd8649b7ee20800b7fa387d3465bd77cf20c2d1068cd5c98e1ed57a",
+        "dweb:/ipfs/QmVSaVJf9FXFhdYEYeCEfjMVHrxDh5qL4CGkxdMWpQCrqG"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/ReentrancyGuard.sol": {
+      "keccak256": "0xa516cbf1c7d15d3517c2d668601ce016c54395bf5171918a14e2686977465f53",
+      "urls": [
+        "bzz-raw://1e1d079e8edfb58efd23a311e315a4807b01b5d1cf153f8fa2d0608b9dec3e99",
+        "dweb:/ipfs/QmTBExeX2SDTkn5xbk5ssbYSx7VqRp9H4Ux1CY4uQM4b9N"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol": {
+      "keccak256": "0xcf74f855663ce2ae00ed8352666b7935f6cddea2932fdf2c3ecd30a9b1cd0e97",
+      "urls": [
+        "bzz-raw://9f660b1f351b757dfe01438e59888f31f33ded3afcf5cb5b0d9bf9aa6f320a8b",
+        "dweb:/ipfs/QmarDJ5hZEgBtCmmrVzEZWjub9769eD686jmzb2XpSU1cM"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Strings.sol": {
+      "keccak256": "0x1fdc2de9585ab0f1c417f02a873a2b6343cd64bb7ffec6b00ffa11a4a158d9e8",
+      "urls": [
+        "bzz-raw://1ab223a3d969c6cd7610049431dd42740960c477e45878f5d8b54411f7a32bdc",
+        "dweb:/ipfs/QmWumhjvhpKcwx3vDPQninsNVTc3BGvqaihkQakFkQYpaS"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/introspection/IERC165.sol": {
+      "keccak256": "0x8891738ffe910f0cf2da09566928589bf5d63f4524dd734fd9cedbac3274dd5c",
+      "urls": [
+        "bzz-raw://971f954442df5c2ef5b5ebf1eb245d7105d9fbacc7386ee5c796df1d45b21617",
+        "dweb:/ipfs/QmadRjHbkicwqwwh61raUEapaVEtaLMcYbQZWs9gUkgj3u"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/Math.sol": {
+      "keccak256": "0x59973a93b1f983f94e10529f46ca46544a9fec2b5f56fb1390bbe9e0dc79f857",
+      "urls": [
+        "bzz-raw://c55ef8f0b9719790c2ae6f81d80a59ffb89f2f0abe6bc065585bd79edce058c5",
+        "dweb:/ipfs/QmNNmCbX9NjPXKqHJN8R1WC2rNeZSQrPZLd6FF6AKLyH5Y"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol": {
+      "keccak256": "0xc8cae21c9ae4a46e5162ff9bf5b351d6fa6a6eba72d515f3bc1bdfeda7fdf083",
+      "urls": [
+        "bzz-raw://ce830ebcf28e31643caba318996db3763c36d52cd0f23798ba83c135355d45e9",
+        "dweb:/ipfs/QmdGPcvptHN7UBCbUYBbRX3hiRVRFLRwno8b4uga6uFNif"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol": {
+      "keccak256": "0xb1970fac7b64e6c09611e6691791e848d5e3fe410fa5899e7df2e0afd77a99e3",
+      "urls": [
+        "bzz-raw://db5fbb3dddd8b7047465b62575d96231ba8a2774d37fb4737fbf23340fabbb03",
+        "dweb:/ipfs/QmVUSvooZKEdEdap619tcJjTLcAuH6QBdZqAzWwnAXZAWJ"
+      ],
+      "license": "MIT"
+    },
+    "src/AgentReputationAdapter.sol": {
+      "keccak256": "0x8921a1320b2ddeeebf01ac5f6459a9b574bfa195546df2112f4204d9a0ffe988",
+      "urls": [
+        "bzz-raw://d072ad4a4fb86c88274a7cb08bd9fe36986a1d8df8d6cdcb39a8d974784613af",
+        "dweb:/ipfs/QmWKr3k42FvQYtLEczcBsuSc8SYeVsGAg8hBSeHNH2rMVB"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/IAgentReputationAdapter.sol": {
+      "keccak256": "0x5efa6d8c81e339c3a1d560c2cbb5472723ae17627aea5031caf96403bc533f2e",
+      "urls": [
+        "bzz-raw://e065139b337a4a0d514b38b159c16e14b8ed0137b086cff31a9d4cb8ba5627b7",
+        "dweb:/ipfs/Qmd6t3CLyMjYwZyPvKQAnF8uxNZ9cA9RD8PerCuo6K7h7z"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/IERC8004Identity.sol": {
+      "keccak256": "0x256d7ee150b28c6492c416ed2f4a6251ac8b064748a792d3aaff3b24594df95b",
+      "urls": [
+        "bzz-raw://2790d2d7e71b5f31dc05442b3e021fe8796d8068d074ffbdbd34f863d0f5d522",
+        "dweb:/ipfs/QmYC7EXFdpWxsFJoUXd3pDBkXxATDwFUuvm8zhnn1yaC4f"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/IERC8004Reputation.sol": {
+      "keccak256": "0xe6625ebf85aba19b39d75af6e20bea53c961c4fc1390ca33ca1a9f31f478cbf5",
+      "urls": [
+        "bzz-raw://125d4a5b9ac8c19e695aba70eac599e37668bf263318a6f541664063cc262513",
+        "dweb:/ipfs/QmejesFJDNgkr8S5Mz9W5EHUyo3HB8C29b78xZhfR7qFxH"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/IModelRegistry.sol": {
+      "keccak256": "0xa51081e1b0e57d3a90b3e06eb86b76968854961530308fa74050c3610bc475cb",
+      "urls": [
+        "bzz-raw://71ff004487c5c301a422b718d0cd884bd62ddde9927e90c7238539c0da691740",
+        "dweb:/ipfs/QmedHztwRKUtudd1PiEhrXQUiG7ZJbsLy5T4TZW3PGCL7t"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/ModelHubSpec.sol": {
+      "keccak256": "0xd18dc94e6e37b72bbddff4b2dd84dd3c803f31a9157bda05b3947f086c10e73a",
+      "urls": [
+        "bzz-raw://4d16bda0a7797d2a5f12ff7d66121e44aa75ad3a12d323e50b88f7ac2925b959",
+        "dweb:/ipfs/QmeRxzY7P1MLtsJ6PkY92XdpfbbcHoZrBfF8dZF6GpZo81"
+      ],
+      "license": "MIT"
+    }
+  },
+  "version": 1
+}

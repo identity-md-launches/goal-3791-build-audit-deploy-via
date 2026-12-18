@@ -1,0 +1,1514 @@
+{
+  "compiler": {
+    "version": "0.8.38+commit.1835d247"
+  },
+  "language": "Solidity",
+  "output": {
+    "abi": [
+      {
+        "inputs": [],
+        "stateMutability": "nonpayable",
+        "type": "constructor"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "BaseRepoNotAllowed"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "baseRepoId",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "BaseRepoNotFound"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "BaseRepoRequired"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "CommitNotFound"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "length",
+            "type": "uint256"
+          }
+        ],
+        "type": "error",
+        "name": "IndexOutOfBounds"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidChangelogURI"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidManifestCID"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidShortString"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidSignature"
+      },
+      {
+        "inputs": [],
+        "type": "error",
+        "name": "InvalidSlug"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "NotPendingRepoOwner"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "NotRepoOwner"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "type": "error",
+        "name": "NotRepoWriter"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "expectedParent",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "suppliedParent",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "ParentMismatch"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "RepoAlreadyExists"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "type": "error",
+        "name": "RepoNotFound"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "deadline",
+            "type": "uint256"
+          }
+        ],
+        "type": "error",
+        "name": "SignatureExpired"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "string",
+            "name": "str",
+            "type": "string"
+          }
+        ],
+        "type": "error",
+        "name": "StringTooLong"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "bytes32",
+            "name": "parentHash",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "author",
+            "type": "address",
+            "indexed": false
+          },
+          {
+            "internalType": "uint64",
+            "name": "index",
+            "type": "uint64",
+            "indexed": false
+          },
+          {
+            "internalType": "uint64",
+            "name": "timestamp",
+            "type": "uint64",
+            "indexed": false
+          },
+          {
+            "internalType": "string",
+            "name": "manifestCID",
+            "type": "string",
+            "indexed": false
+          },
+          {
+            "internalType": "string",
+            "name": "changelogURI",
+            "type": "string",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "CommitPushed",
+        "anonymous": false
+      },
+      {
+        "inputs": [],
+        "type": "event",
+        "name": "EIP712DomainChanged",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "uint256",
+            "name": "newNonce",
+            "type": "uint256",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "NonceInvalidated",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "owner",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "bytes32",
+            "name": "baseRepoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "enum IModelRegistry.ModelRelation",
+            "name": "relation",
+            "type": "uint8",
+            "indexed": false
+          },
+          {
+            "internalType": "string",
+            "name": "slug",
+            "type": "string",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "RepoCreated",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "previousMaintainer",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "newMaintainer",
+            "type": "address",
+            "indexed": true
+          }
+        ],
+        "type": "event",
+        "name": "RepoMaintainerSet",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "owner",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "pendingOwner",
+            "type": "address",
+            "indexed": true
+          }
+        ],
+        "type": "event",
+        "name": "RepoOwnershipTransferStarted",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "previousOwner",
+            "type": "address",
+            "indexed": true
+          },
+          {
+            "internalType": "address",
+            "name": "newOwner",
+            "type": "address",
+            "indexed": true
+          }
+        ],
+        "type": "event",
+        "name": "RepoOwnershipTransferred",
+        "anonymous": false
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32",
+            "indexed": true
+          },
+          {
+            "internalType": "uint64",
+            "name": "roleEpoch",
+            "type": "uint64",
+            "indexed": false
+          }
+        ],
+        "type": "event",
+        "name": "RoleEpochBumped",
+        "anonymous": false
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "DOMAIN_SEPARATOR",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "MAX_PAGE_SIZE",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "acceptRepoOwnership"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "commitCount",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "commitExists",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "commitHashAt",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "offset",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "limit",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "commitHashesPage",
+        "outputs": [
+          {
+            "internalType": "bytes32[]",
+            "name": "",
+            "type": "bytes32[]"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "parentHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "manifestCID",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "changelogURI",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "computeCommitHash",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "string",
+            "name": "slug",
+            "type": "string"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "baseRepoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "enum IModelRegistry.ModelRelation",
+            "name": "relation",
+            "type": "uint8"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "createRepo",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "derivativeAt",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "derivativeCount",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256",
+            "name": "offset",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "limit",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "derivativesPage",
+        "outputs": [
+          {
+            "internalType": "bytes32[]",
+            "name": "",
+            "type": "bytes32[]"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "eip712Domain",
+        "outputs": [
+          {
+            "internalType": "bytes1",
+            "name": "fields",
+            "type": "bytes1"
+          },
+          {
+            "internalType": "string",
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "version",
+            "type": "string"
+          },
+          {
+            "internalType": "uint256",
+            "name": "chainId",
+            "type": "uint256"
+          },
+          {
+            "internalType": "address",
+            "name": "verifyingContract",
+            "type": "address"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "salt",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "uint256[]",
+            "name": "extensions",
+            "type": "uint256[]"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "getCommit",
+        "outputs": [
+          {
+            "internalType": "struct IModelRegistry.Commit",
+            "name": "",
+            "type": "tuple",
+            "components": [
+              {
+                "internalType": "bytes32",
+                "name": "commitHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "parentHash",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "repoId",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "uint64",
+                "name": "index",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "timestamp",
+                "type": "uint64"
+              },
+              {
+                "internalType": "address",
+                "name": "author",
+                "type": "address"
+              },
+              {
+                "internalType": "string",
+                "name": "manifestCID",
+                "type": "string"
+              },
+              {
+                "internalType": "string",
+                "name": "changelogURI",
+                "type": "string"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "getRepo",
+        "outputs": [
+          {
+            "internalType": "struct IModelRegistry.Repo",
+            "name": "",
+            "type": "tuple",
+            "components": [
+              {
+                "internalType": "address",
+                "name": "owner",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "pendingOwner",
+                "type": "address"
+              },
+              {
+                "internalType": "address",
+                "name": "maintainer",
+                "type": "address"
+              },
+              {
+                "internalType": "uint64",
+                "name": "roleEpoch",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "createdAt",
+                "type": "uint64"
+              },
+              {
+                "internalType": "uint64",
+                "name": "commitCount",
+                "type": "uint64"
+              },
+              {
+                "internalType": "enum IModelRegistry.ModelRelation",
+                "name": "relation",
+                "type": "uint8"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "baseRepoId",
+                "type": "bytes32"
+              },
+              {
+                "internalType": "bytes32",
+                "name": "headCommitHash",
+                "type": "bytes32"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "parentHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "manifestCID",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "changelogURI",
+            "type": "string"
+          },
+          {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "deadline",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "hashPushCommit",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "headOf",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "invalidateNonce",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "newNonce",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "account",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "isRepoWriter",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "nonces",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "parentHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "manifestCID",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "changelogURI",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "pushCommit",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "bytes32",
+            "name": "parentHash",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "manifestCID",
+            "type": "string"
+          },
+          {
+            "internalType": "string",
+            "name": "changelogURI",
+            "type": "string"
+          },
+          {
+            "internalType": "address",
+            "name": "signer",
+            "type": "address"
+          },
+          {
+            "internalType": "uint256",
+            "name": "deadline",
+            "type": "uint256"
+          },
+          {
+            "internalType": "bytes",
+            "name": "signature",
+            "type": "bytes"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "pushCommitBySig",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "repoCount",
+        "outputs": [
+          {
+            "internalType": "uint256",
+            "name": "",
+            "type": "uint256"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "repoExists",
+        "outputs": [
+          {
+            "internalType": "bool",
+            "name": "",
+            "type": "bool"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "index",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "repoIdAt",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "string",
+            "name": "slug",
+            "type": "string"
+          }
+        ],
+        "stateMutability": "pure",
+        "type": "function",
+        "name": "repoIdOf",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "uint256",
+            "name": "offset",
+            "type": "uint256"
+          },
+          {
+            "internalType": "uint256",
+            "name": "limit",
+            "type": "uint256"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "repoIdsPage",
+        "outputs": [
+          {
+            "internalType": "bytes32[]",
+            "name": "",
+            "type": "bytes32[]"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "commitHash",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "repoOfCommit",
+        "outputs": [
+          {
+            "internalType": "bytes32",
+            "name": "",
+            "type": "bytes32"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "roleEpoch",
+        "outputs": [
+          {
+            "internalType": "uint64",
+            "name": "",
+            "type": "uint64"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "maintainer",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "setMaintainer"
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          }
+        ],
+        "stateMutability": "view",
+        "type": "function",
+        "name": "slugOf",
+        "outputs": [
+          {
+            "internalType": "string",
+            "name": "",
+            "type": "string"
+          }
+        ]
+      },
+      {
+        "inputs": [
+          {
+            "internalType": "bytes32",
+            "name": "repoId",
+            "type": "bytes32"
+          },
+          {
+            "internalType": "address",
+            "name": "newOwner",
+            "type": "address"
+          }
+        ],
+        "stateMutability": "nonpayable",
+        "type": "function",
+        "name": "transferRepoOwnership"
+      }
+    ],
+    "devdoc": {
+      "kind": "dev",
+      "methods": {
+        "commitCount(bytes32)": {
+          "details": "Zero for an unknown repository."
+        },
+        "computeCommitHash(bytes32,bytes32,string,string)": {
+          "details": "Reverts with `RepoNotFound` for an unknown repository. `parentHash` is not compared      with the head here; `pushCommit` does that."
+        },
+        "createRepo(string,bytes32,uint8)": {
+          "returns": {
+            "repoId": "keccak256(bytes(slug))"
+          }
+        },
+        "derivativeCount(bytes32)": {
+          "details": "Zero for an unknown repository."
+        },
+        "eip712Domain()": {
+          "details": "returns the fields and values that describe the domain separator used by this contract for EIP-712 signature."
+        },
+        "getCommit(bytes32)": {
+          "details": "Reverts with `CommitNotFound` for an unknown commit."
+        },
+        "getRepo(bytes32)": {
+          "details": "Reverts with `RepoNotFound` for an unknown repository."
+        },
+        "hashPushCommit(bytes32,bytes32,string,string,address,uint256)": {
+          "details": "Reverts with `RepoNotFound` for an unknown repository, so nobody is handed a digest      for a role epoch that does not exist."
+        },
+        "headOf(bytes32)": {
+          "details": "Zero for an unknown repository and for one without commits."
+        },
+        "invalidateNonce(bytes32)": {
+          "details": "Without this a hot maintainer key could only withdraw a signed push by appending a      commit to the permanent history or by asking the cold owner to bump the role epoch.      A caller moves its own nonce and nobody else's, so it cannot be used to grief another      signer; it grants no role and writes nothing else.",
+          "returns": {
+            "newNonce": "The caller's nonce for `repoId` after the call."
+          }
+        },
+        "repoOfCommit(bytes32)": {
+          "details": "Zero for an unknown commit."
+        },
+        "roleEpoch(bytes32)": {
+          "details": "Zero for an unknown repository; an existing one is never below 1."
+        },
+        "slugOf(bytes32)": {
+          "details": "Reverts with `RepoNotFound` for an unknown repository."
+        }
+      },
+      "version": 1
+    },
+    "userdoc": {
+      "kind": "user",
+      "methods": {
+        "MAX_PAGE_SIZE()": {
+          "notice": "The most ids one call of a `*Page` view returns."
+        },
+        "acceptRepoOwnership(bytes32)": {
+          "notice": "Pending owner only. Completes the transfer, clears the maintainer, bumps the epoch."
+        },
+        "commitHashesPage(bytes32,uint256,uint256)": {
+          "notice": "As `repoIdsPage`, over the commit hashes of `repoId` from its first commit."
+        },
+        "computeCommitHash(bytes32,bytes32,string,string)": {
+          "notice": "The hash the next commit of `repoId` would get for this content."
+        },
+        "createRepo(string,bytes32,uint8)": {
+          "notice": "Create a repository. `msg.sender` becomes its owner; it has no maintainer."
+        },
+        "derivativeCount(bytes32)": {
+          "notice": "Model Tree: how many repositories name `repoId` as their base, and which."
+        },
+        "derivativesPage(bytes32,uint256,uint256)": {
+          "notice": "As `repoIdsPage`, over the repositories that name `repoId` as their base."
+        },
+        "hashPushCommit(bytes32,bytes32,string,string,address,uint256)": {
+          "notice": "The EIP-712 digest `signer` must sign for `pushCommitBySig` right now."
+        },
+        "invalidateNonce(bytes32)": {
+          "notice": "Void every `PushCommit` signature `msg.sender` has outstanding for `repoId` by         advancing its own nonce (audit finding REG-01, docs/audit/registry.md)."
+        },
+        "pushCommit(bytes32,bytes32,string,string)": {
+          "notice": "Append a commit. `msg.sender` must be the repository's owner or maintainer and         `parentHash` must be the repository's current head (zero for the first commit)."
+        },
+        "pushCommitBySig(bytes32,bytes32,string,string,address,uint256,bytes)": {
+          "notice": "Append a commit authorised by `signer`'s EIP-712 `PushCommit` signature, checked         with SignatureChecker (ECDSA for an EOA, ERC-1271 for a contract). Anyone may relay.         The signature covers the repository, the content, `signer`, `signer`'s current nonce         for this repository, `deadline` and the repository's current role epoch."
+        },
+        "repoIdsPage(uint256,uint256)": {
+          "notice": "Up to `limit` (at most `MAX_PAGE_SIZE`) repository ids in creation order from         `offset`. Empty when `offset` is at or past the end."
+        },
+        "setMaintainer(bytes32,address)": {
+          "notice": "Owner only. Set or (with the zero address) clear the hot maintainer; bumps the epoch."
+        },
+        "transferRepoOwnership(bytes32,address)": {
+          "notice": "Owner only. Start (or, with the zero address, cancel) a two-step ownership transfer."
+        }
+      },
+      "version": 1
+    }
+  },
+  "settings": {
+    "remappings": [
+      "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+      "forge-std/=lib/forge-std/src/",
+      "openzeppelin-contracts/=lib/openzeppelin-contracts/contracts/"
+    ],
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "metadata": {
+      "bytecodeHash": "none"
+    },
+    "compilationTarget": {
+      "src/ModelRegistry.sol": "ModelRegistry"
+    },
+    "evmVersion": "cancun",
+    "libraries": {}
+  },
+  "sources": {
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC1271.sol": {
+      "keccak256": "0x66c7ec42c6c43712be2107a50ab4529379bc76a632b425babec698d9da921ac6",
+      "urls": [
+        "bzz-raw://dce2778f0b638adfc5ba29c2c618c855fe725fa74a16846386aa1d56a834aa04",
+        "dweb:/ipfs/QmPV9oWnzQdi58od266j62xvviavLNHqKLZfm6k2K1qy9E"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC5267.sol": {
+      "keccak256": "0xfb223a85dd0b2175cfbbaa325a744e2cd74ecd17c3df2b77b0722f991d2725ee",
+      "urls": [
+        "bzz-raw://84bf1dea0589ec49c8d15d559cc6d86ee493048a89b2d4adb60fbe705a3d89ae",
+        "dweb:/ipfs/Qmd56n556d529wk2pRMhYhm5nhMDhviwereodDikjs68w1"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/interfaces/IERC7913.sol": {
+      "keccak256": "0xe5a126930df1d54e4a6dd5fea09010c4a7db0ea974c6c17a1e6082879f5a032b",
+      "urls": [
+        "bzz-raw://2f58f5a90328536a6c68289916bfa4ed653d871319c7b2a416ab3f6263c4f2f5",
+        "dweb:/ipfs/Qmaa9DmgUA16Urz5fuF4RbFz2NaVpNLV41ddwykSdasFUd"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Bytes.sol": {
+      "keccak256": "0xa34f1a24f9138bd6bafa5b6cf5d513a45097266204caa1b3e5038e728bfe45b4",
+      "urls": [
+        "bzz-raw://4dc3d6b3593089cd12d1919d7515e2ff1f8a08a88705bd52421c5be8573a0c0c",
+        "dweb:/ipfs/QmTCFpJfm75KqM23LA2iiJS53cSfRqpnUqdx7XSfUNE851"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Panic.sol": {
+      "keccak256": "0xf7fe324703a64fc51702311dc51562d5cb1497734f074e4f483bfb6717572d7a",
+      "urls": [
+        "bzz-raw://c6a5ff4f9fd8649b7ee20800b7fa387d3465bd77cf20c2d1068cd5c98e1ed57a",
+        "dweb:/ipfs/QmVSaVJf9FXFhdYEYeCEfjMVHrxDh5qL4CGkxdMWpQCrqG"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/ShortStrings.sol": {
+      "keccak256": "0x818c1d828c45953bff1ff6e2714d6d41f8f731f9fc3ed15005af0ac881510f30",
+      "urls": [
+        "bzz-raw://0dbc15dd325807c5c987010d6389e0f798b45078c70fc1cd28c3e9f47cb3d54a",
+        "dweb:/ipfs/QmeRXMqW9M3Wjb5SoiGWiyuWvjfxX3PxdXgqGRrt94gnu3"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/StorageSlot.sol": {
+      "keccak256": "0xcf74f855663ce2ae00ed8352666b7935f6cddea2932fdf2c3ecd30a9b1cd0e97",
+      "urls": [
+        "bzz-raw://9f660b1f351b757dfe01438e59888f31f33ded3afcf5cb5b0d9bf9aa6f320a8b",
+        "dweb:/ipfs/QmarDJ5hZEgBtCmmrVzEZWjub9769eD686jmzb2XpSU1cM"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/Strings.sol": {
+      "keccak256": "0x1fdc2de9585ab0f1c417f02a873a2b6343cd64bb7ffec6b00ffa11a4a158d9e8",
+      "urls": [
+        "bzz-raw://1ab223a3d969c6cd7610049431dd42740960c477e45878f5d8b54411f7a32bdc",
+        "dweb:/ipfs/QmWumhjvhpKcwx3vDPQninsNVTc3BGvqaihkQakFkQYpaS"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/ECDSA.sol": {
+      "keccak256": "0x00de000d6004a92cb99f62dd6956c579551d805705122ef05fbd23bef039825b",
+      "urls": [
+        "bzz-raw://4f4885442b527dd1275ea99497bca0cb2b824202f69b22804d0fe48ad8cf3f48",
+        "dweb:/ipfs/QmVfiqEhA9vE8Z6486Hs6YRbDqzokVfKxUJqwrvnFZhHeW"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/EIP712.sol": {
+      "keccak256": "0xd52a80195641d334b966a1fc02714cda8921cc260d6a6a6943e622cf878236a8",
+      "urls": [
+        "bzz-raw://0b62842b2567a83ff4a1628c024a08fad9213b8d54adafb70aebf4eb8a9c682d",
+        "dweb:/ipfs/QmPLyXphSjENSt2TVitFQtasj35eDNuqgHYMZS9N3R8Svo"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/MessageHashUtils.sol": {
+      "keccak256": "0x6d8579873b9650426bfbd2a754092d1725049ca05e4e3c8c2c82dd9f3453129d",
+      "urls": [
+        "bzz-raw://1fa3127a8968d55096d37124a9e212013af112affa5e30b84a1d22263c31576c",
+        "dweb:/ipfs/QmetxaVcn5Q6nkpF9yXzaxPQ7d3rgrhV13sTH9BgiuzGJL"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/cryptography/SignatureChecker.sol": {
+      "keccak256": "0x2e1d7ed1e9e028f05cfddb7979f38557ae26732446e60fd5db1d17894a3da7a4",
+      "urls": [
+        "bzz-raw://e24f1135137d3e7a0d9464a2258599d360eb8631c7f999c303fd63275ef36109",
+        "dweb:/ipfs/QmebV3GXEUqYBFirsUhoULPF7Tc2bvAvFEafkU2wwWjMHf"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/Math.sol": {
+      "keccak256": "0x59973a93b1f983f94e10529f46ca46544a9fec2b5f56fb1390bbe9e0dc79f857",
+      "urls": [
+        "bzz-raw://c55ef8f0b9719790c2ae6f81d80a59ffb89f2f0abe6bc065585bd79edce058c5",
+        "dweb:/ipfs/QmNNmCbX9NjPXKqHJN8R1WC2rNeZSQrPZLd6FF6AKLyH5Y"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SafeCast.sol": {
+      "keccak256": "0xc8cae21c9ae4a46e5162ff9bf5b351d6fa6a6eba72d515f3bc1bdfeda7fdf083",
+      "urls": [
+        "bzz-raw://ce830ebcf28e31643caba318996db3763c36d52cd0f23798ba83c135355d45e9",
+        "dweb:/ipfs/QmdGPcvptHN7UBCbUYBbRX3hiRVRFLRwno8b4uga6uFNif"
+      ],
+      "license": "MIT"
+    },
+    "lib/openzeppelin-contracts/contracts/utils/math/SignedMath.sol": {
+      "keccak256": "0xb1970fac7b64e6c09611e6691791e848d5e3fe410fa5899e7df2e0afd77a99e3",
+      "urls": [
+        "bzz-raw://db5fbb3dddd8b7047465b62575d96231ba8a2774d37fb4737fbf23340fabbb03",
+        "dweb:/ipfs/QmVUSvooZKEdEdap619tcJjTLcAuH6QBdZqAzWwnAXZAWJ"
+      ],
+      "license": "MIT"
+    },
+    "src/ModelRegistry.sol": {
+      "keccak256": "0x1df4c6cb02ee92d6421a757f7ead33a4147673e6368b53ddd77631f351443547",
+      "urls": [
+        "bzz-raw://a9839ae00258c6572f21b64ac659770eb4e63b2627f43a8a43773d2613a50309",
+        "dweb:/ipfs/QmW7i6pWzxDXNmkbh6ip9vJgEVheDHjrf4GSpPxYMovafW"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/IModelRegistry.sol": {
+      "keccak256": "0xa51081e1b0e57d3a90b3e06eb86b76968854961530308fa74050c3610bc475cb",
+      "urls": [
+        "bzz-raw://71ff004487c5c301a422b718d0cd884bd62ddde9927e90c7238539c0da691740",
+        "dweb:/ipfs/QmedHztwRKUtudd1PiEhrXQUiG7ZJbsLy5T4TZW3PGCL7t"
+      ],
+      "license": "MIT"
+    },
+    "src/interfaces/ModelHubSpec.sol": {
+      "keccak256": "0xd18dc94e6e37b72bbddff4b2dd84dd3c803f31a9157bda05b3947f086c10e73a",
+      "urls": [
+        "bzz-raw://4d16bda0a7797d2a5f12ff7d66121e44aa75ad3a12d323e50b88f7ac2925b959",
+        "dweb:/ipfs/QmeRxzY7P1MLtsJ6PkY92XdpfbbcHoZrBfF8dZF6GpZo81"
+      ],
+      "license": "MIT"
+    }
+  },
+  "version": 1
+}
